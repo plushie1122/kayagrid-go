@@ -59,7 +59,7 @@
     .view.active { display: block; }
 
     .arena-grid {
-      display: grid; grid-template-columns: 235px minmax(280px, 1fr) 260px;
+      display: grid; grid-template-columns: 245px minmax(280px, 1fr) 260px;
       gap: 10px; height: 100%; align-items: stretch;
     }
     @media (max-width: 739px) {
@@ -150,8 +150,8 @@
       padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 700;
       display: none; align-items: center; gap: 6px; z-index: 5;
     }
-    .ipad-box {
-      background: linear-gradient(135deg, rgba(127,166,80,0.16), rgba(56,189,248,0.08));
+    .highlight-box {
+      background: linear-gradient(135deg, rgba(127,166,80,0.18), rgba(56,189,248,0.08));
       border: 1px solid var(--accent); border-radius: 7px; padding: 7px;
       display: flex; flex-direction: column; gap: 5px;
     }
@@ -218,7 +218,7 @@
     <button class="nav-btn" data-tab="ratings">GoR &amp; Elo</button>
   </nav>
   <div class="header-right">
-    <div class="pill"><span class="dot" id="conn-dot"></span><span id="conn-text">Local</span></div>
+    <div class="pill" title="API status"><span class="dot" id="conn-dot"></span><span id="conn-text">Client Mode</span></div>
     <div class="pill" id="profile-pill" style="cursor:pointer" title="Tap to edit nickname">
       <span id="hdr-name">Player</span> · <span id="hdr-rank" style="color:var(--accent)">12k</span> ·
       <span id="hdr-gor">920 GoR</span> <span style="color:var(--text-muted)">(~<span id="hdr-elo">1162</span> Elo)</span>
@@ -231,8 +231,8 @@
   <section id="view-play" class="view active">
     <div class="arena-grid">
       <div class="panel">
-        <div class="ipad-box">
-          <div class="panel-title" style="color:var(--text)">📱 2 Players (1 iPad / PC)</div>
+        <div class="highlight-box">
+          <div class="panel-title" style="color:var(--text)">📱 2 Players (1 Screen / iPad)</div>
           <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:4px;">
             <button class="btn btn-primary btn-sm" onclick="startTwoPlayerIpad(9)">9×9</button>
             <button class="btn btn-primary btn-sm" onclick="startTwoPlayerIpad(13)">13×13</button>
@@ -243,24 +243,7 @@
           </button>
         </div>
 
-        <div class="panel-title">Online Match</div>
-        <div class="quick-grid">
-          <div class="quick-card" onclick="startOnlineSearch(9, 3, 10)"><strong>9×9 Blitz</strong><span>3m+3×10s</span></div>
-          <div class="quick-card" onclick="startOnlineSearch(9, 5, 20)"><strong>9×9 Rapid</strong><span>5m+3×20s</span></div>
-          <div class="quick-card" onclick="startOnlineSearch(13, 10, 30)"><strong>13×13</strong><span>10m+3×30s</span></div>
-          <div class="quick-card" onclick="startOnlineSearch(19, 15, 30)"><strong>19×19</strong><span>15m+3×30s</span></div>
-        </div>
-        <div id="search-status" style="display:none; font-size:0.75rem; color:var(--amber); text-align:center;">
-          Searching... <button class="btn btn-sm btn-danger" onclick="cancelOnlineSearch()">Cancel</button>
-        </div>
-        <div style="display:flex; gap:5px;">
-          <button class="btn btn-sm" style="flex:1" onclick="createPrivateRoom()">Invite</button>
-          <button class="btn btn-sm" style="flex:1" onclick="joinPrivateRoomPrompt()">Join Code</button>
-        </div>
-        <div id="room-code-banner" style="display:none; font-size:0.76rem; background:var(--bg-main); padding:5px; border-radius:5px; border:1px solid var(--accent); text-align:center;"></div>
-
-        <hr style="border-color:var(--border)">
-        <div class="panel-title">Play vs AI Bots</div>
+        <div class="panel-title">Play vs AI Bots (Instant Client)</div>
         <select id="bot-select">
           <option value="bot1">🤖 Kibo (18k · 300 GoR · ~716 Elo)</option>
           <option value="bot2" selected>🤖 Tengen (10k · 1100 GoR · ~1292 Elo)</option>
@@ -275,7 +258,25 @@
         <label style="display:flex; align-items:center; gap:6px; font-size:0.75rem; cursor:pointer;">
           <input type="checkbox" id="bot-think-delay" checked style="width:auto"> Bot Clock (for Premoves)
         </label>
-        <button class="btn btn-primary btn-sm" onclick="startBotOrLocalGame()">Start Game</button>
+        <button class="btn btn-primary btn-sm" onclick="startBotOrLocalGame()">Start vs Bot / Local</button>
+
+        <hr style="border-color:var(--border)">
+
+        <div class="panel-title">Online (HTTP Polling · 2 Devices)</div>
+        <div class="quick-grid">
+          <div class="quick-card" onclick="startOnlineSearch(9, 3, 10)"><strong>9×9 Blitz</strong><span>3m+3×10s</span></div>
+          <div class="quick-card" onclick="startOnlineSearch(9, 5, 20)"><strong>9×9 Rapid</strong><span>5m+3×20s</span></div>
+          <div class="quick-card" onclick="startOnlineSearch(13, 10, 30)"><strong>13×13</strong><span>10m+3×30s</span></div>
+          <div class="quick-card" onclick="startOnlineSearch(19, 15, 30)"><strong>19×19</strong><span>15m+3×30s</span></div>
+        </div>
+        <div id="search-status" style="display:none; font-size:0.75rem; color:var(--amber); text-align:center;">
+          Searching... <button class="btn btn-sm btn-danger" onclick="cancelOnlineSearch()">Cancel</button>
+        </div>
+        <div style="display:flex; gap:5px;">
+          <button class="btn btn-sm" style="flex:1" onclick="createPrivateRoom()">Invite Code</button>
+          <button class="btn btn-sm" style="flex:1" onclick="joinPrivateRoomPrompt()">Join Code</button>
+        </div>
+        <div id="room-code-banner" style="display:none; font-size:0.76rem; background:var(--bg-main); padding:5px; border-radius:5px; border:1px solid var(--accent); text-align:center;"></div>
       </div>
 
       <div class="board-column">
@@ -931,7 +932,26 @@ function canvasToBoardIdx(canvas, clientX, clientY, size) {
 let profile = JSON.parse(localStorage.getItem('kayagrid_profile') || 'null') || {
   name: 'Player', gor: 920, wins: 0, losses: 0, solvedIds: [], streak: 0
 };
-let socket = null;
+const playerId = sessionStorage.getItem('kayagrid_pid') || (() => {
+  const id = 'p_' + Math.random().toString(36).slice(2, 10);
+  sessionStorage.setItem('kayagrid_pid', id);
+  return id;
+})();
+
+let apiAvailable = false;
+
+async function checkApiHealth() {
+  if (!location.protocol.startsWith('http')) return;
+  try {
+    const res = await fetch('/api/go?action=health');
+    if (res.ok) {
+      const data = await res.json();
+      apiAvailable = true;
+      document.getElementById('conn-dot').classList.add('online');
+      document.getElementById('conn-text').textContent = data.storage === 'postgres' ? 'Online (DB)' : 'Online (HTTP)';
+    }
+  } catch (e) {}
+}
 
 function saveProfile() {
   localStorage.setItem('kayagrid_profile', JSON.stringify(profile));
@@ -945,7 +965,6 @@ function saveProfile() {
   document.getElementById('prof-wl').textContent = `${profile.wins}W - ${profile.losses}L`;
   document.getElementById('prof-puzzles').textContent = profile.solvedIds.length;
   document.getElementById('puzzle-streak').textContent = profile.streak;
-  if (socket && socket.connected) socket.emit('register_profile', { name: profile.name, gor: profile.gor });
 }
 
 document.getElementById('profile-pill').onclick = () => {
@@ -970,33 +989,21 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
   };
 });
 
-if (location.protocol.startsWith('http')) {
-  const s = document.createElement('script'); s.src = '/socket.io/socket.io.js';
-  s.onload = () => {
-    if (typeof io !== 'undefined') {
-      socket = io({ reconnectionAttempts: 2 });
-      socket.on('connect', () => {
-        document.getElementById('conn-dot').classList.add('online');
-        document.getElementById('conn-text').textContent = 'Online';
-        socket.emit('register_profile', { name: profile.name, gor: profile.gor });
-      });
-      socket.on('disconnect', () => {
-        document.getElementById('conn-dot').classList.remove('online');
-        document.getElementById('conn-text').textContent = 'Local';
-      });
-      setupSocketHandlers();
-    }
-  };
-  document.head.appendChild(s);
-}
-
 let game = new GoGame(9, 6.5), mode = 'bot', humanColor = 1, botId = 'bot2';
 let botRatings = { bot1: 300, bot2: 1100, bot3: 1800, bot4: 2200 };
 let botNames = { bot1: 'Kibo (18k)', bot2: 'Tengen (10k)', bot3: 'Meijin MCTS (3k)', bot4: 'Kami MCTS+ (2d)' };
-let onlineRoomId = null, onlinePlayers = null;
+let onlineRoomId = null, onlinePlayers = null, onlineVersion = 0, onlineChatCount = 0;
+let onlinePollTimer = null, matchPollTimer = null, activeMatchParams = null, onlineResultApplied = false;
 let clocks = { 1: { mainMs: 300000, byoPeriods: 3, byoSec: 20 }, 2: { mainMs: 300000, byoPeriods: 3, byoSec: 20 } };
 let clockTimer = null, premoveQueue = [], playHoverIdx = -1, viewMoveIdx = 0;
 let showTerritoryEst = false, showAtariAlert = true, botThinkTimeout = null, faceToFaceFlip = false;
+
+function stopOnlinePolling() {
+  clearInterval(onlinePollTimer);
+  clearInterval(matchPollTimer);
+  onlinePollTimer = null;
+  matchPollTimer = null;
+}
 
 function toggleFaceToFace() {
   faceToFaceFlip = !faceToFaceFlip;
@@ -1011,29 +1018,31 @@ function startTwoPlayerIpad(size) {
   showToast(`2-Player (${size}×${size}) started! Black goes first.`);
 }
 function formatClock(c) {
+  if (!c) return '05:00';
   if (c.mainMs > 0) {
     const s = Math.ceil(c.mainMs / 1000);
     return `${String(Math.floor(s / 60)).padStart(2,'0')}:${String(s % 60).padStart(2,'0')}`;
   }
-  return `${Math.ceil((c.byoCurrentMs ?? c.byoSec * 1000) / 1000)}s (${c.byoPeriods})`;
+  return `${Math.max(0, Math.ceil((c.byoCurrentMs ?? c.byoSec * 1000) / 1000))}s (${c.byoPeriods})`;
 }
 function updateClockDisplay() {
   const topC = humanColor === 1 ? 2 : 1, botC = humanColor;
   document.getElementById('top-clock').textContent = formatClock(clocks[topC]);
   document.getElementById('bottom-clock').textContent = formatClock(clocks[botC]);
-  document.getElementById('top-clock').classList.toggle('low', clocks[topC].mainMs === 0);
-  document.getElementById('bottom-clock').classList.toggle('low', clocks[botC].mainMs === 0);
+  document.getElementById('top-clock').classList.toggle('low', clocks[topC]?.mainMs === 0);
+  document.getElementById('bottom-clock').classList.toggle('low', clocks[botC]?.mainMs === 0);
 }
-function startLocalClockLoop() {
+function startClockLoop() {
   clearInterval(clockTimer); let last = Date.now();
   clockTimer = setInterval(() => {
-    if (game.phase !== 'play' || mode === 'online') { last = Date.now(); return; }
+    if (game.phase !== 'play') { last = Date.now(); return; }
     const now = Date.now(), dt = now - last; last = now;
     const c = clocks[game.turn];
+    if (!c) return;
     if (c.mainMs > 0) c.mainMs = Math.max(0, c.mainMs - dt);
     else {
       c.byoCurrentMs = (c.byoCurrentMs ?? c.byoSec * 1000) - dt;
-      if (c.byoCurrentMs <= 0) {
+      if (mode !== 'online' && c.byoCurrentMs <= 0) {
         c.byoPeriods--;
         if (c.byoPeriods <= 0) { finishOfflineGame(game.turn === 1 ? 2 : 1, 'Time'); return; }
         c.byoCurrentMs = c.byoSec * 1000;
@@ -1044,16 +1053,19 @@ function startLocalClockLoop() {
 }
 function startBotOrLocalGame() {
   clearTimeout(botThinkTimeout);
+  stopOnlinePolling();
   const sel = document.getElementById('bot-select').value, size = Number(document.getElementById('play-size').value);
   humanColor = sel === 'local' ? 1 : Number(document.getElementById('play-color').value);
   mode = sel === 'local' ? 'local' : 'bot'; botId = sel; onlineRoomId = null;
   game = new GoGame(size, 6.5); premoveQueue = []; showTerritoryEst = false; viewMoveIdx = 0;
   clocks = { 1: { mainMs: 600000, byoPeriods: 3, byoSec: 20 }, 2: { mainMs: 600000, byoPeriods: 3, byoSec: 20 } };
   document.getElementById('scoring-box').style.display = 'none';
+  document.getElementById('room-code-banner').style.display = 'none';
+  document.getElementById('search-status').style.display = 'none';
   document.getElementById('game-status-badge').textContent = 'Playing';
   document.getElementById('chat-box').innerHTML = '';
-  addChat('System', `Started ${size}×${size} (${mode === 'bot' ? botNames[botId] : '2 Players'}).`);
-  updatePlayerHeaders(); updatePlayUI(); startLocalClockLoop();
+  addChat('System', `Started ${size}×${size} (${mode === 'bot' ? botNames[botId] : '2 Players on 1 Screen'}).`);
+  updatePlayerHeaders(); updatePlayUI(); startClockLoop();
   if (mode === 'bot' && humanColor === 2) scheduleBotMove();
 }
 function updatePlayerHeaders() {
@@ -1062,10 +1074,10 @@ function updatePlayerHeaders() {
   document.getElementById('bottom-badge').className = `stone-badge ${humanColor === 1 ? 'black' : 'white'}`;
   if (mode === 'online' && onlinePlayers) {
     const tp = onlinePlayers[topColor], bp = onlinePlayers[humanColor];
-    document.getElementById('top-name').textContent = `${tp.name} (${gorToRank(tp.gor)})`;
-    document.getElementById('top-rating').textContent = `${tp.gor} GoR (~${gorToChessElo(tp.gor)} Elo)`;
-    document.getElementById('bottom-name').textContent = `${bp.name} (${gorToRank(bp.gor)})`;
-    document.getElementById('bottom-rating').textContent = `${bp.gor} GoR (~${gorToChessElo(bp.gor)} Elo)`;
+    document.getElementById('top-name').textContent = tp ? `${tp.name} (${gorToRank(tp.gor)})` : 'Waiting for opponent...';
+    document.getElementById('top-rating').textContent = tp ? `${tp.gor} GoR (~${gorToChessElo(tp.gor)} Elo)` : 'Share room code';
+    document.getElementById('bottom-name').textContent = bp ? `${bp.name} (${gorToRank(bp.gor)})` : profile.name;
+    document.getElementById('bottom-rating').textContent = bp ? `${bp.gor} GoR (~${gorToChessElo(bp.gor)} Elo)` : '';
   } else if (mode === 'bot') {
     const bGor = botRatings[botId];
     document.getElementById('top-name').textContent = botNames[botId];
@@ -1074,9 +1086,9 @@ function updatePlayerHeaders() {
     document.getElementById('bottom-rating').textContent = `${profile.gor} GoR (~${gorToChessElo(profile.gor)} Elo)`;
   } else {
     document.getElementById('top-name').textContent = 'Player 2 (White)';
-    document.getElementById('top-rating').textContent = '+6.5 Komi · 1 iPad';
+    document.getElementById('top-rating').textContent = '+6.5 Komi · Same Screen';
     document.getElementById('bottom-name').textContent = 'Player 1 (Black)';
-    document.getElementById('bottom-rating').textContent = 'First · 1 iPad';
+    document.getElementById('bottom-rating').textContent = 'First · Same Screen';
   }
 }
 function updatePlayUI() {
@@ -1115,6 +1127,8 @@ function updatePlayUI() {
     document.getElementById('scoring-breakdown').innerHTML = `
       <div>● B: ${sc.terrB}+${game.captures[1] + sc.deadW} = <strong>${sc.blackTotal.toFixed(1)}</strong> · ○ W: ${sc.terrW}+${game.captures[2] + sc.deadB}+${game.komi} = <strong>${sc.whiteTotal.toFixed(1)}</strong></div>
       <div style="color:var(--accent); font-weight:700;">Projected: ${sc.winner === 1 ? 'Black' : 'White'} +${sc.margin.toFixed(1)}</div>`;
+  } else {
+    document.getElementById('scoring-box').style.display = 'none';
   }
   updateClockDisplay(); renderPlayBoard();
 }
@@ -1155,7 +1169,7 @@ playCanvas.addEventListener('click', (e) => {
   if (idx < 0) return;
   if (game.phase === 'scoring') {
     if (game.board[idx] !== 0) {
-      if (mode === 'online') socket.emit('toggle_dead', { roomId: onlineRoomId, idx });
+      if (mode === 'online') apiPost({ action: 'toggle_dead', roomId: onlineRoomId, playerId, idx });
       else { game.toggleDeadGroup(idx); updatePlayUI(); }
     }
     return;
@@ -1170,8 +1184,12 @@ playCanvas.addEventListener('click', (e) => {
 });
 
 function clearPremoves() { premoveQueue = []; updatePlayUI(); }
-function executeHumanMove(idx) {
-  if (mode === 'online') { socket.emit('play_move', { roomId: onlineRoomId, idx }); return; }
+async function executeHumanMove(idx) {
+  if (mode === 'online') {
+    const data = await apiPost({ action: 'move', roomId: onlineRoomId, playerId, idx });
+    if (data?.room) applyOnlineRoom(data.room);
+    return;
+  }
   const res = game.play(idx, game.turn);
   if (!res.ok) { playSound('error'); showToast(res.reason); return; }
   playSound(res.captured.length > 0 ? 'capture' : 'stone');
@@ -1195,30 +1213,40 @@ function tryExecutePremove() {
   const nextIdx = premoveQueue.shift();
   setTimeout(() => {
     if (game.phase !== 'play' || game.turn !== humanColor) return;
-    if (game.isLegal(nextIdx, humanColor)) {
-      if (mode === 'online') socket.emit('play_move', { roomId: onlineRoomId, idx: nextIdx });
-      else executeHumanMove(nextIdx);
-    } else { premoveQueue = []; showToast('Premove canceled (illegal).'); }
-    updatePlayUI();
+    if (game.isLegal(nextIdx, humanColor)) executeHumanMove(nextIdx);
+    else { premoveQueue = []; showToast('Premove canceled (illegal).'); updatePlayUI(); }
   }, 60);
 }
-function userPass() {
+async function userPass() {
   if (game.phase !== 'play' || (mode !== 'local' && game.turn !== humanColor)) return;
   clearPremoves();
-  if (mode === 'online') { socket.emit('pass_turn', { roomId: onlineRoomId }); return; }
+  if (mode === 'online') {
+    const data = await apiPost({ action: 'pass', roomId: onlineRoomId, playerId });
+    if (data?.room) applyOnlineRoom(data.room);
+    return;
+  }
   game.pass(); viewMoveIdx = game.moves.length;
   addChat('Game', `${game.turn === 1 ? 'White' : 'Black'} passed.`); updatePlayUI();
   if (mode === 'bot' && game.phase === 'play') scheduleBotMove();
 }
-function userResign() {
+async function userResign() {
   if (game.phase === 'finished') return;
-  if (mode === 'online') { socket.emit('resign', { roomId: onlineRoomId }); return; }
+  if (mode === 'online') {
+    const data = await apiPost({ action: 'resign', roomId: onlineRoomId, playerId });
+    if (data?.room) applyOnlineRoom(data.room);
+    return;
+  }
   const loser = mode === 'local' ? game.turn : humanColor;
   finishOfflineGame(loser === 1 ? 2 : 1, 'Resign');
 }
-function acceptScore() {
+async function acceptScore() {
   if (game.phase !== 'scoring') return;
-  if (mode === 'online') { socket.emit('accept_score', { roomId: onlineRoomId }); showToast('Score accepted.'); return; }
+  if (mode === 'online') {
+    const data = await apiPost({ action: 'accept_score', roomId: onlineRoomId, playerId });
+    if (data?.room) applyOnlineRoom(data.room);
+    showToast('Score accepted.');
+    return;
+  }
   const sc = game.computeJapaneseScore();
   finishOfflineGame(sc.winner, `${sc.winner === 1 ? 'B' : 'W'}+${sc.margin.toFixed(1)}`);
 }
@@ -1245,10 +1273,12 @@ function addChat(sender, text) {
   div.innerHTML = `<strong style="color:var(--accent)">${sender}:</strong> ${text.replace(/</g, '&lt;')}`;
   box.appendChild(div); box.scrollTop = box.scrollHeight;
 }
-function sendChat(e) {
+async function sendChat(e) {
   e.preventDefault(); const inp = document.getElementById('chat-input'), txt = inp.value.trim(); if (!txt) return; inp.value = '';
-  if (mode === 'online' && onlineRoomId) socket.emit('chat_message', { roomId: onlineRoomId, text: txt });
-  else addChat(mode === 'local' ? 'Note' : profile.name, txt);
+  if (mode === 'online' && onlineRoomId) {
+    const data = await apiPost({ action: 'chat', roomId: onlineRoomId, playerId, text: txt });
+    if (data?.room) applyOnlineRoom(data.room);
+  } else addChat(mode === 'local' ? 'Note' : profile.name, txt);
 }
 function exportSGF() {
   let sgf = `(;GM[1]FF[4]SZ[${game.size}]KM[${game.komi}]`;
@@ -1257,56 +1287,172 @@ function exportSGF() {
   document.getElementById('sgf-input').value = sgf; showToast('SGF exported!');
 }
 
-function startOnlineSearch(size, minutes, byoSec) {
-  if (!socket || !socket.connected) { showToast('Needs server hosted online!'); return; }
-  document.getElementById('search-status').style.display = 'block';
-  socket.emit('find_match', { size, minutes, byoSec });
-}
-function cancelOnlineSearch() { document.getElementById('search-status').style.display = 'none'; if (socket) socket.emit('cancel_search'); }
-function createPrivateRoom() {
-  if (!socket || !socket.connected) { showToast('Needs server hosted online!'); return; }
-  socket.emit('create_private_room', { size: Number(document.getElementById('play-size').value), minutes: 10, byoSec: 20 });
-}
-function joinPrivateRoomPrompt() {
-  if (!socket || !socket.connected) { showToast('Needs server hosted online!'); return; }
-  const code = prompt('Enter 6-character Room Code:'); if (code) socket.emit('join_private_room', { roomId: code });
-}
-function setupSocketHandlers() {
-  socket.on('private_room_created', ({ roomId }) => {
-    const b = document.getElementById('room-code-banner'); b.style.display = 'block'; b.innerHTML = `Code: <strong>${roomId}</strong>`;
-  });
-  socket.on('room_error', ({ message }) => showToast(message));
-  socket.on('game_start', (data) => {
-    document.getElementById('search-status').style.display = 'none';
-    document.getElementById('room-code-banner').style.display = 'none';
-    syncOnlineRoom(data); addChat('Server', 'Online match started!'); playSound('success');
-  });
-  socket.on('board_update', (data) => {
-    const prevLen = game.moves.length; syncOnlineRoom(data);
-    if (game.moves.length > prevLen) {
-      const last = game.moves[game.moves.length - 1];
-      playSound(last.captured?.length ? 'capture' : 'stone'); tryExecutePremove();
+async function apiPost(payload) {
+  try {
+    const res = await fetch('/api/go', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      playSound('error');
+      showToast(data.error || 'Request failed');
+      return data;
     }
-  });
-  socket.on('clock_sync', ({ clocks: c }) => { clocks = c; updateClockDisplay(); });
-  socket.on('illegal_move', ({ reason }) => { playSound('error'); showToast(reason); });
-  socket.on('chat_message', ({ sender, text }) => addChat(sender, text));
-  socket.on('game_over', ({ winner, reason, ratingDelta }) => {
-    game.phase = 'finished'; document.getElementById('scoring-box').style.display = 'none';
-    document.getElementById('game-status-badge').textContent = `Done (${reason})`;
-    const delta = ratingDelta[humanColor];
-    profile.gor = Math.max(100, profile.gor + delta); if (winner === humanColor) profile.wins++; else profile.losses++;
-    saveProfile(); showToast(`Game Over (${reason}) · ${delta >= 0 ? '+' : ''}${delta} GoR`); updatePlayUI();
-  });
+    return data;
+  } catch (e) {
+    showToast('Network error contacting /api/go');
+    return null;
+  }
 }
-function syncOnlineRoom(data) {
-  mode = 'online'; onlineRoomId = data.roomId; onlinePlayers = data.players;
-  humanColor = data.players[1].socketId === socket.id ? 1 : 2; clocks = data.clocks;
-  game = new GoGame(data.size, data.komi); game.board = new Uint8Array(data.board);
-  game.turn = data.turn; game.captures = data.captures; game.koPoint = data.koPoint; game.phase = data.phase;
-  game.deadStones = new Set(data.deadStones || []);
-  game.moves = data.moves.map(m => ({ ...m, boardSnapshot: new Uint8Array(data.board) }));
-  viewMoveIdx = game.moves.length; updatePlayerHeaders(); updatePlayUI();
+
+async function startOnlineSearch(size, minutes, byoSec) {
+  if (!apiAvailable) { showToast('Deploy to Vercel or run local HTTP server for Online mode.'); return; }
+  stopOnlinePolling();
+  activeMatchParams = { size, minutes, byoSec };
+  document.getElementById('search-status').style.display = 'block';
+  const data = await apiPost({ action: 'match', playerId, name: profile.name, gor: profile.gor, size, minutes, byoSec });
+  if (!data) return;
+  if (data.matched && data.room) {
+    document.getElementById('search-status').style.display = 'none';
+    enterOnlineRoom(data.room);
+    playSound('success');
+    return;
+  }
+  matchPollTimer = setInterval(async () => {
+    try {
+      const r = await fetch(`/api/go?action=poll_match&playerId=${encodeURIComponent(playerId)}`);
+      const d = await r.json();
+      if (d.matched && d.room) {
+        clearInterval(matchPollTimer);
+        matchPollTimer = null;
+        document.getElementById('search-status').style.display = 'none';
+        enterOnlineRoom(d.room);
+        playSound('success');
+      }
+    } catch (e) {}
+  }, 1200);
+}
+
+async function cancelOnlineSearch() {
+  clearInterval(matchPollTimer);
+  matchPollTimer = null;
+  document.getElementById('search-status').style.display = 'none';
+  if (activeMatchParams) {
+    await apiPost({ action: 'cancel_match', playerId, ...activeMatchParams });
+  }
+}
+
+async function createPrivateRoom() {
+  if (!apiAvailable) { showToast('Deploy to Vercel for Online Invite codes.'); return; }
+  stopOnlinePolling();
+  const size = Number(document.getElementById('play-size').value);
+  const data = await apiPost({ action: 'create', playerId, name: profile.name, gor: profile.gor, size, minutes: 10, byoSec: 20 });
+  if (!data?.room) return;
+  const b = document.getElementById('room-code-banner');
+  b.style.display = 'block';
+  b.innerHTML = `Room Code: <strong>${data.roomId}</strong> (Waiting...)`;
+  enterOnlineRoom(data.room);
+}
+
+async function joinPrivateRoomPrompt() {
+  if (!apiAvailable) { showToast('Deploy to Vercel to join Online rooms.'); return; }
+  const code = prompt('Enter 6-character Room Code:');
+  if (!code) return;
+  stopOnlinePolling();
+  const data = await apiPost({ action: 'join', roomId: code, playerId, name: profile.name, gor: profile.gor });
+  if (data?.room) {
+    enterOnlineRoom(data.room);
+    playSound('success');
+  }
+}
+
+function enterOnlineRoom(room) {
+  clearTimeout(botThinkTimeout);
+  mode = 'online';
+  onlineRoomId = room.roomId;
+  onlineVersion = 0;
+  onlineChatCount = 0;
+  onlineResultApplied = false;
+  document.getElementById('chat-box').innerHTML = '';
+  applyOnlineRoom(room);
+  startClockLoop();
+
+  clearInterval(onlinePollTimer);
+  onlinePollTimer = setInterval(async () => {
+    if (mode !== 'online' || !onlineRoomId) return;
+    try {
+      const res = await fetch(`/api/go?action=state&roomId=${encodeURIComponent(onlineRoomId)}`);
+      if (!res.ok) return;
+      const d = await res.json();
+      if (d.room) applyOnlineRoom(d.room);
+    } catch (e) {}
+  }, 1200);
+}
+
+function applyOnlineRoom(room) {
+  clocks = room.clocks;
+  onlinePlayers = room.players;
+  humanColor = room.players[1]?.playerId === playerId ? 1 : 2;
+
+  if (room.status === 'active') {
+    document.getElementById('room-code-banner').style.display = 'none';
+  }
+
+  if (room.version === onlineVersion) {
+    updateClockDisplay();
+    return;
+  }
+
+  const prevMovesLen = game.moves.length;
+  onlineVersion = room.version;
+
+  game = new GoGame(room.size, room.komi);
+  game.board = new Uint8Array(room.board);
+  game.turn = room.turn;
+  game.captures = room.captures;
+  game.koPoint = room.koPoint;
+  game.phase = room.phase === 'waiting' ? 'play' : room.phase;
+  game.deadStones = new Set(room.deadStones || []);
+
+  const sim = new GoGame(room.size, room.komi);
+  game.moves = room.moves.map(m => {
+    if (m.idx < 0) sim.pass(true);
+    else sim.play(m.idx, m.color, true);
+    return { ...m, boardSnapshot: new Uint8Array(sim.board), koSnapshot: sim.koPoint };
+  });
+  viewMoveIdx = game.moves.length;
+
+  while (onlineChatCount < (room.chat || []).length) {
+    const msg = room.chat[onlineChatCount++];
+    addChat(msg.sender, msg.text);
+  }
+
+  document.getElementById('game-status-badge').textContent =
+    room.status === 'waiting' ? 'Waiting' : (room.phase === 'finished' ? `Done (${room.resultReason})` : 'Online');
+
+  updatePlayerHeaders();
+  updatePlayUI();
+
+  if (game.moves.length > prevMovesLen) {
+    const last = game.moves[game.moves.length - 1];
+    if (last.color !== humanColor) {
+      playSound(last.captured?.length ? 'capture' : 'stone');
+      tryExecutePremove();
+    }
+  }
+
+  if (room.phase === 'finished' && !onlineResultApplied) {
+    onlineResultApplied = true;
+    stopOnlinePolling();
+    const delta = room.ratingDelta?.[humanColor] ?? 0;
+    profile.gor = Math.max(100, profile.gor + delta);
+    if (room.winner === humanColor) profile.wins++; else profile.losses++;
+    saveProfile();
+    addChat('Result', `Game Over (${room.resultReason}) · ${delta >= 0 ? '+' : ''}${delta} GoR`);
+    showToast(`Online Game Over (${room.resultReason}) · ${delta >= 0 ? '+' : ''}${delta} GoR`);
+  }
 }
 
 const PUZZLES = [
@@ -1497,7 +1643,7 @@ function buildEquivalenceTable() {
   `).join('');
 }
 
-saveProfile(); updateRatingConverter(1100); buildEquivalenceTable(); loadPuzzle(0); startBotOrLocalGame(); loadSampleProGame();
+saveProfile(); checkApiHealth(); updateRatingConverter(1100); buildEquivalenceTable(); loadPuzzle(0); startBotOrLocalGame(); loadSampleProGame();
 window.addEventListener('resize', () => { renderPlayBoard(); renderPuzzleBoard(); renderAnalysisBoard(); });
 </script>
 </body>
