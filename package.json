@@ -1,0 +1,10 @@
+{
+  "name": "kayagrid-go",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Serverless Go (Baduk/Weiqi) platform for Vercel",
+  "scripts": {},
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}
