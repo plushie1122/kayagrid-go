@@ -1,6 +1,5 @@
 const memStore = (globalThis.__kayaMemStore ??= new Map());
 let pgPool = globalThis.__kayaPgPool ?? null;
-let pgTableReady = false;
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -19,11 +18,13 @@ async function getPool() {
     pgPool = new pg.Pool({
       connectionString: process.env.DATABASE_URL,
       ssl: { rejectUnauthorized: false },
-      max: 5
+      max: 8,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 4000
     });
     globalThis.__kayaPgPool = pgPool;
   }
-  if (!pgTableReady) {
+  if (!globalThis.__kayaPgTableReady) {
     await pgPool.query(`
       CREATE TABLE IF NOT EXISTS kaya_store (
         k TEXT PRIMARY KEY,
@@ -31,7 +32,7 @@ async function getPool() {
         updated_at BIGINT NOT NULL
       )
     `);
-    pgTableReady = true;
+    globalThis.__kayaPgTableReady = true;
   }
   return pgPool;
 }
@@ -75,7 +76,6 @@ async function storeDelete(key) {
   memStore.delete(key);
 }
 
-// --- Pure Go Engine Helpers ---
 function neighbors(idx, size) {
   const x = idx % size;
   const y = Math.floor(idx / size);
@@ -193,9 +193,8 @@ function advanceClock(room) {
   if (!c) return false;
 
   if (c.mainMs > 0) {
-    if (dt <= c.mainMs) {
-      c.mainMs -= dt;
-    } else {
+    if (dt <= c.mainMs) c.mainMs -= dt;
+    else {
       const overflow = dt - c.mainMs;
       c.mainMs = 0;
       c.byoCurrentMs = c.byoSec * 1000 - overflow;
@@ -260,7 +259,6 @@ function getPlayerColor(room, playerId) {
   return 0;
 }
 
-// --- GET Handler (Health, State Poll, Match Poll) ---
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -287,10 +285,17 @@ export async function GET(request) {
 
     if (action === 'state') {
       const roomId = (searchParams.get('roomId') || '').trim().toUpperCase();
+      const since = Number(searchParams.get('since') || 0);
       const room = await storeGet(`room:${roomId}`);
       if (!room) return jsonResponse({ error: 'Room not found' }, 404);
       const timedOut = advanceClock(room);
-      if (timedOut) await storeSet(`room:${roomId}`, room);
+      if (timedOut) {
+        await storeSet(`room:${roomId}`, room);
+        return jsonResponse({ room });
+      }
+      if (since > 0 && room.version === since) {
+        return jsonResponse({ unchanged: true, clocks: room.clocks, phase: room.phase, status: room.status });
+      }
       return jsonResponse({ room });
     }
 
@@ -300,7 +305,6 @@ export async function GET(request) {
   }
 }
 
-// --- POST Handler (Match, Create, Join, Move, Pass, Dead, Score, Resign, Chat) ---
 export async function POST(request) {
   try {
     const body = await request.json();
