@@ -45,7 +45,7 @@ async function storeGet(key) {
   }
   const entry = memStore.get(key);
   if (!entry) return null;
-  if (Date.now() - entry.updatedAt > 2 * 60 * 60 * 1000) {
+  if (Date.now() - entry.updatedAt > 24 * 60 * 60 * 1000 && !key.startsWith('user:')) {
     memStore.delete(key);
     return null;
   }
@@ -56,7 +56,7 @@ async function storeSet(key, value) {
   const now = Date.now();
   const pool = await getPool();
   if (pool) {
-    await pool.query(
+    await pgPool.query(
       `INSERT INTO kaya_store (k, v, updated_at)
        VALUES ($1, $2::jsonb, $3)
        ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, updated_at = EXCLUDED.updated_at`,
@@ -70,10 +70,28 @@ async function storeSet(key, value) {
 async function storeDelete(key) {
   const pool = await getPool();
   if (pool) {
-    await pool.query('DELETE FROM kaya_store WHERE k = $1', [key]);
+    await pgPool.query('DELETE FROM kaya_store WHERE k = $1', [key]);
     return;
   }
   memStore.delete(key);
+}
+
+function hashPassword(pw, salt = crypto.randomBytes(8).toString('hex')) {
+  const hash = crypto.scryptSync(String(pw), salt, 32).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(pw, stored) {
+  const [salt, orig] = String(stored || '').split(':');
+  if (!salt || !orig) return false;
+  const hash = crypto.scryptSync(String(pw), salt, 32).toString('hex');
+  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(orig, 'hex'));
+}
+
+function sanitizeUser(u) {
+  if (!u) return null;
+  const { passwordHash, ...pub } = u;
+  return pub;
 }
 
 function neighbors(idx, size) {
@@ -267,7 +285,8 @@ export async function GET(request) {
     if (action === 'health') {
       return jsonResponse({
         ok: true,
-        storage: process.env.DATABASE_URL ? 'postgres' : 'memory'
+        storage: process.env.DATABASE_URL ? 'postgres' : 'memory',
+        googleClientId: process.env.GOOGLE_CLIENT_ID || ''
       });
     }
 
@@ -310,6 +329,106 @@ export async function POST(request) {
     const body = await request.json();
     const { action } = body;
 
+    // --- Account & Google Sign-In ---
+    if (action === 'auth_register') {
+      const username = String(body.username || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 20);
+      const password = String(body.password || '');
+      if (username.length < 3 || password.length < 4) {
+        return jsonResponse({ error: 'Username (3+ chars) and password (4+ chars) required.' }, 400);
+      }
+      const existing = await storeGet(`user:local:${username}`);
+      if (existing) return jsonResponse({ error: 'Username already taken.' }, 409);
+
+      const user = {
+        uid: `local:${username}`,
+        provider: 'local',
+        name: String(body.displayName || username).trim().slice(0, 18),
+        username,
+        email: '',
+        avatarUrl: '',
+        country: String(body.country || '🇰🇬').slice(0, 8),
+        bio: 'Go enthusiast on KayaGrid',
+        gor: Number(body.gor) || 920,
+        wins: Number(body.wins) || 0,
+        losses: Number(body.losses) || 0,
+        solvedIds: Array.isArray(body.solvedIds) ? body.solvedIds : [],
+        streak: Number(body.streak) || 0,
+        history: Array.isArray(body.history) ? body.history.slice(0, 20) : [],
+        passwordHash: hashPassword(password),
+        createdAt: Date.now()
+      };
+      await storeSet(`user:local:${username}`, user);
+      return jsonResponse({ user: sanitizeUser(user) });
+    }
+
+    if (action === 'auth_login') {
+      const username = String(body.username || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      const user = await storeGet(`user:local:${username}`);
+      if (!user || !verifyPassword(password, user.passwordHash)) {
+        return jsonResponse({ error: 'Invalid username or password.' }, 401);
+      }
+      return jsonResponse({ user: sanitizeUser(user) });
+    }
+
+    if (action === 'auth_google') {
+      const credential = String(body.credential || '');
+      if (!credential) return jsonResponse({ error: 'Missing Google credential' }, 400);
+      const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+      if (!verifyRes.ok) return jsonResponse({ error: 'Google token verification failed' }, 401);
+      const info = await verifyRes.json();
+      if (process.env.GOOGLE_CLIENT_ID && info.aud !== process.env.GOOGLE_CLIENT_ID) {
+        return jsonResponse({ error: 'Google Client ID mismatch' }, 401);
+      }
+
+      const key = `user:google:${info.sub}`;
+      let user = await storeGet(key);
+      if (!user) {
+        user = {
+          uid: `google:${info.sub}`,
+          provider: 'google',
+          name: String(info.name || info.given_name || 'Google Player').slice(0, 18),
+          username: String(info.email || '').split('@')[0],
+          email: info.email || '',
+          avatarUrl: info.picture || '',
+          country: '🇰🇬',
+          bio: 'Playing Go with Google Account',
+          gor: 920,
+          wins: 0,
+          losses: 0,
+          solvedIds: [],
+          streak: 0,
+          history: [],
+          createdAt: Date.now()
+        };
+        await storeSet(key, user);
+      } else {
+        user.avatarUrl = info.picture || user.avatarUrl;
+        await storeSet(key, user);
+      }
+      return jsonResponse({ user: sanitizeUser(user) });
+    }
+
+    if (action === 'profile_sync') {
+      const uid = String(body.uid || '');
+      if (!uid.startsWith('local:') && !uid.startsWith('google:')) return jsonResponse({ ok: true });
+      const key = `user:${uid}`;
+      const user = await storeGet(key);
+      if (!user) return jsonResponse({ error: 'Account not found' }, 404);
+      user.name = String(body.name || user.name).trim().slice(0, 18);
+      user.country = String(body.country || user.country).slice(0, 8);
+      user.bio = String(body.bio ?? user.bio).slice(0, 120);
+      if (typeof body.gor === 'number') user.gor = Math.max(100, body.gor);
+      if (typeof body.wins === 'number') user.wins = body.wins;
+      if (typeof body.losses === 'number') user.losses = body.losses;
+      if (Array.isArray(body.solvedIds)) user.solvedIds = body.solvedIds;
+      if (typeof body.streak === 'number') user.streak = body.streak;
+      if (Array.isArray(body.history)) user.history = body.history.slice(0, 20);
+      await storeSet(key, user);
+      return jsonResponse({ user: sanitizeUser(user) });
+    }
+
+    // --- Matchmaking & Rooms ---
     if (action === 'match') {
       const { playerId, name, gor, size = 9, minutes = 5, byoSec = 20 } = body;
       const qKey = `queue:${size}-${minutes}-${byoSec}`;
