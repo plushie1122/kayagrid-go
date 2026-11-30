@@ -38,7 +38,7 @@
       touch-action: manipulation; font-size: 16px;
     }
 
-    /* Top Bar */
+    /* Top Floating Pill Bar */
     header.topbar {
       height: 60px; padding: 0 16px; display: flex; align-items: center;
       justify-content: space-between; gap: 12px; flex-shrink: 0;
@@ -69,11 +69,11 @@
     .dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
 
     main {
-      flex: 1; height: calc(100dvh - 60px); width: 100%; max-width: 1320px;
+      flex: 1; height: calc(100dvh - 60px); width: 100%; max-width: 1340px;
       margin: 0 auto; padding: 14px 18px; overflow: hidden;
     }
-    .view { display: none; height: 100%; animation: viewIn 0.18s ease; }
-    .view.active { display: block; }
+    .view { display: none; height: 100%; }
+    .view.active { display: block; animation: viewIn 0.16s ease; }
     @keyframes viewIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
     @media (max-width: 780px) {
@@ -97,34 +97,30 @@
     .btn-sm { min-height: 38px; padding: 7px 12px; font-size: 0.88rem; border-bottom-width: 3px; }
     .btn-red { background: var(--red); border-bottom: 4px solid var(--red-dark); }
     .btn-teal { background: #1d9a82; border-bottom: 4px solid #126656; }
+    .btn-amber { background: #d97706; border-bottom: 4px solid #92400e; }
 
     select, input, textarea {
       background: var(--bg-input); color: #fff; border: 1px solid var(--border);
       border-radius: 8px; padding: 11px 12px; font-size: 0.98rem; width: 100%; font-weight: 700;
     }
 
-    /* ==================== HOME SCREEN (Chess.com Inspired) ==================== */
-    .home-grid {
-      display: grid; grid-template-columns: 1fr 350px; gap: 20px; height: 100%; align-items: start;
-    }
+    /* ==================== HOME SCREEN ==================== */
+    .home-grid { display: grid; grid-template-columns: 1fr 355px; gap: 20px; height: 100%; align-items: start; }
     @media (max-width: 860px) { .home-grid { grid-template-columns: 1fr; height: auto; } }
 
-    .home-scroll {
-      height: 100%; overflow-y: auto; padding-right: 4px;
-      display: flex; flex-direction: column; gap: 18px;
-    }
+    .home-scroll { height: 100%; overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 18px; }
     .sec-head { display: flex; justify-content: space-between; align-items: center; font-weight: 900; font-size: 1.15rem; margin-bottom: 8px; }
     .sec-link { font-size: 0.9rem; color: var(--muted); cursor: pointer; font-weight: 700; }
     .sec-link:hover { color: #fff; }
 
-    /* Illustrated Hero Banner */
+    /* High-Detail Illustrated Hero */
     .hero-banner {
-      background: linear-gradient(125deg, #24221e 0%, #2f3b24 100%);
-      border: 1px solid #455237; border-radius: 14px; padding: 18px 22px;
-      display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+      background: radial-gradient(circle at 85% 30%, #3d4d2c 0%, #24221e 65%);
+      border: 1px solid #49573a; border-radius: 14px; padding: 20px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.38);
     }
-    .hero-art { width: 110px; height: 90px; flex-shrink: 0; }
+    .hero-art { width: 150px; height: 112px; flex-shrink: 0; filter: drop-shadow(0 8px 14px rgba(0,0,0,0.5)); }
 
     .stats-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
     @media (max-width: 640px) { .stats-strip { grid-template-columns: repeat(2, 1fr); } }
@@ -134,7 +130,7 @@
       display: flex; flex-direction: column; align-items: center; gap: 4px;
     }
     .stat-tile .val { font-size: 1.35rem; font-weight: 900; margin-top: 2px; }
-    .stat-tile .lbl { font-size: 0.82rem; color: var(--muted); font-weight: 700; }
+    .stat-tile .lbl { font-size: 0.84rem; color: var(--muted); font-weight: 700; }
 
     .history-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
     .hist-row {
@@ -150,22 +146,18 @@
     .res-sq.win { background: var(--green); color: #111; }
     .res-sq.loss { background: var(--red); color: #fff; }
 
-    /* Right Play Dock — Clean 2 Primary Buttons Only */
     .play-dock {
       background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
       padding: 18px; display: flex; flex-direction: column; gap: 14px;
       box-shadow: 0 10px 28px rgba(0,0,0,0.4);
     }
     .dock-art-card {
-      background: #1d1b18; border-radius: 10px; padding: 14px;
-      display: flex; align-items: center; gap: 12px; border: 1px solid #35322e;
+      background: linear-gradient(135deg, #1d1b18, #272521); border-radius: 12px; padding: 14px;
+      display: flex; align-items: center; gap: 14px; border: 1px solid #383530;
     }
 
     /* ==================== BOARD WORKSPACE ==================== */
-    .board-workspace {
-      display: grid; grid-template-columns: minmax(300px, 1fr) 390px;
-      gap: 18px; height: 100%; align-items: center;
-    }
+    .board-workspace { display: grid; grid-template-columns: minmax(300px, 1fr) 395px; gap: 18px; height: 100%; align-items: center; }
     @media (max-width: 840px) { .board-workspace { grid-template-columns: 1fr; height: auto; } }
 
     .board-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 6px; }
@@ -183,7 +175,7 @@
 
     .goban-wrap {
       position: relative; flex: 1; aspect-ratio: 1 / 1; border-radius: 6px; overflow: hidden;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.6); user-select: none; -webkit-user-select: none;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.65); user-select: none; -webkit-user-select: none;
     }
     canvas.goban { width: 100%; height: 100%; display: block; cursor: pointer; touch-action: manipulation; }
 
@@ -194,7 +186,7 @@
     .player-bar.flipped-180 { transform: rotate(180deg); }
     .player-left { display: flex; align-items: center; gap: 10px; }
     .avatar-box {
-      width: 42px; height: 42px; border-radius: 8px; overflow: hidden;
+      width: 44px; height: 44px; border-radius: 8px; overflow: hidden;
       background: #3c3a37; display: flex; align-items: center; justify-content: center;
       border: 2px solid transparent; flex-shrink: 0;
     }
@@ -220,12 +212,10 @@
     }
     .side-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
 
-    /* Bot Grid Cards */
     .bot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .bot-card {
       background: var(--bg-dark); border: 2px solid var(--border); border-radius: 10px;
-      padding: 10px; cursor: pointer; display: flex; align-items: center; gap: 10px;
-      transition: border-color 0.15s, transform 0.1s;
+      padding: 10px; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: border-color 0.15s;
     }
     .bot-card:hover { border-color: #777; }
     .bot-card.selected { border-color: var(--green); background: rgba(129,182,76,0.14); }
@@ -240,36 +230,38 @@
     .move-chip:hover { background: #35322e; }
     .move-chip.current { background: var(--green); color: #111; font-weight: 900; }
 
-    .chat-box { height: 90px; overflow-y: auto; background: var(--bg-dark); border-radius: 8px; padding: 8px; font-size: 0.9rem; display: flex; flex-direction: column; gap: 4px; }
+    .chat-box { height: 85px; overflow-y: auto; background: var(--bg-dark); border-radius: 8px; padding: 8px; font-size: 0.9rem; display: flex; flex-direction: column; gap: 4px; }
 
-    /* Large Illustrated Sensei Cat Card */
+    /* High-Detail Coach Card */
     .coach-card {
       background: var(--bg-dark); border: 2px solid var(--border); border-radius: 12px;
       padding: 12px; display: flex; gap: 12px; align-items: center;
     }
-    .coach-cat { width: 70px; height: 70px; border-radius: 12px; overflow: hidden; flex-shrink: 0; background: #2e2b27; }
+    .coach-cat { width: 76px; height: 76px; border-radius: 12px; overflow: hidden; flex-shrink: 0; background: #2e2b27; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
     .coach-bubble { flex: 1; font-size: 0.98rem; line-height: 1.45; font-weight: 600; }
 
-    .coach-card.solved-glow { border-color: var(--green); background: rgba(129,182,76,0.15); animation: popSpring 0.3s ease; }
-    .coach-card.wrong-glow { border-color: var(--red); background: rgba(202,52,49,0.15); animation: shakeX 0.35s ease; }
+    .coach-card.solved-glow { border-color: var(--green); background: rgba(129,182,76,0.16); animation: popSpring 0.3s ease; }
+    .coach-card.wrong-glow { border-color: var(--red); background: rgba(202,52,49,0.16); animation: shakeX 0.35s ease; }
     .coach-card.brill-glow { border-color: var(--teal); box-shadow: 0 0 18px rgba(38,194,163,0.3); }
 
-    /* Puzzle Adventure Map */
+    /* Chess.com-style Green Meadow Puzzle Path */
     .puzzle-map {
-      flex: 1; min-height: 140px; overflow-y: auto; border-radius: 12px; padding: 14px;
-      background: linear-gradient(180deg, #355c2b 0%, #24401d 100%);
-      border: 2px solid #4e7837; display: flex; flex-wrap: wrap; gap: 10px;
-      justify-content: center; align-content: flex-start;
+      flex: 1; min-height: 150px; overflow-y: auto; border-radius: 12px; padding: 14px;
+      background: radial-gradient(circle at 30% 20%, #447238 0%, #2a4c21 70%, #1e3817 100%);
+      border: 2px solid #538042; display: flex; flex-wrap: wrap; gap: 12px;
+      justify-content: center; align-content: flex-start; position: relative;
     }
     .map-node {
-      width: 58px; height: 58px; border-radius: 12px; cursor: pointer;
-      background: #8a643b; border-bottom: 4px solid #593e22;
+      width: 60px; height: 60px; border-radius: 16px; cursor: pointer;
+      background: linear-gradient(180deg, #a67846, #7a5229); border-bottom: 5px solid #4f3316;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-weight: 900; font-size: 1rem; color: #fff;
+      font-weight: 900; font-size: 1.05rem; color: #fff; box-shadow: 0 5px 10px rgba(0,0,0,0.35);
+      transition: transform 0.12s;
     }
-    .map-node.solved { background: var(--green); border-bottom-color: var(--green-dark); }
-    .map-node.current { outline: 3px solid #fde047; transform: scale(1.07); }
-    .map-node small { font-size: 0.72rem; opacity: 0.92; }
+    .map-node:hover { transform: translateY(-2px); }
+    .map-node.solved { background: linear-gradient(180deg, #95ca5f, #6b9e3b); border-bottom-color: #416620; }
+    .map-node.current { outline: 3px solid #fde047; transform: scale(1.08); }
+    .map-node small { font-size: 0.72rem; opacity: 0.94; }
 
     /* Move Rating Badges */
     .rate-pill { font-size: 0.78rem; font-weight: 900; padding: 2px 7px; border-radius: 5px; color: #fff; }
@@ -285,9 +277,9 @@
     @keyframes shakeX { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
     @keyframes popSpring { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 
-    .chart-box { width: 100%; height: 105px; background: var(--bg-dark); border: 1px solid var(--border); border-radius: 8px; flex-shrink: 0; }
+    .chart-box { width: 100%; height: 100px; background: var(--bg-dark); border: 1px solid var(--border); border-radius: 8px; flex-shrink: 0; }
 
-    /* Banners over board */
+    /* Banners */
     .board-banner {
       position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
       padding: 8px 16px; border-radius: 999px; font-weight: 900; font-size: 0.95rem;
@@ -298,12 +290,10 @@
     .pass-banner { background: rgba(30, 30, 30, 0.94); border: 2px solid var(--amber); color: #fde68a; }
     .solved-banner { background: rgba(25, 55, 25, 0.96); border: 2px solid var(--green); color: #d9f99d; }
 
-    /* Scoring Banner inside Board */
-    .scoring-overlay-bar {
-      position: absolute; bottom: 12px; left: 12px; right: 12px;
-      background: rgba(33, 31, 28, 0.96); border: 2px solid var(--amber); border-radius: 12px;
-      padding: 12px 14px; z-index: 12; display: none; flex-direction: column; gap: 8px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.8); animation: popSpring 0.25s ease;
+    /* Scoring Card inside Sidebar (never blocks board stones!) */
+    .scoring-side-card {
+      background: rgba(229, 184, 73, 0.12); border: 2px solid var(--amber); border-radius: 10px;
+      padding: 12px; display: none; flex-direction: column; gap: 8px; animation: popSpring 0.25s ease;
     }
 
     /* Winner Card */
@@ -382,32 +372,44 @@
 </header>
 
 <main>
-  <!-- ================= 1. HOME SCREEN (CLEAN, CHESS.COM STYLE) ================= -->
+  <!-- ================= 1. HOME SCREEN ================= -->
   <section id="view-home" class="view active">
     <div class="home-grid">
       <div class="home-scroll">
-        <!-- Rich Illustrated Go Banner -->
+        <!-- High-Craft 3D Perspective Goban + Goke Bowls Illustration -->
         <div class="hero-banner">
           <div>
-            <div style="font-size:1.55rem; font-weight:900; letter-spacing:-0.02em;">Master the Ancient Game of Go</div>
-            <div style="font-size:1rem; color:#d1d5db; margin-top:6px; line-height:1.4;">
-              Challenge world champions, play face-to-face on one iPad, invite friends via QR code, or solve infinite Tsumego puzzles.
+            <div style="font-size:1.6rem; font-weight:900; letter-spacing:-0.02em;">Master the Ancient Game of Go</div>
+            <div style="font-size:1rem; color:#d1d5db; margin-top:6px; line-height:1.45;">
+              Challenge world champions like Shin Jin-seo &amp; Lee Sedol, play face-to-face on one iPad, invite friends via QR code, or solve infinite Tsumego puzzles.
             </div>
           </div>
-          <svg class="hero-art" viewBox="0 0 120 100" fill="none">
-            <rect x="6" y="10" width="108" height="82" rx="10" fill="#d4a359" stroke="#7d5824" stroke-width="3"/>
-            <path d="M24 26H96M24 44H96M24 62H96M24 80H96M32 20V84M50 20V84M68 20V84M86 20V84" stroke="#4a3312" stroke-width="2"/>
-            <circle cx="50" cy="44" r="10" fill="url(#bStone)"/><circle cx="68" cy="44" r="10" fill="url(#wStone)"/>
-            <circle cx="68" cy="62" r="10" fill="url(#bStone)"/><circle cx="50" cy="62" r="10" fill="url(#wStone)"/>
-            <circle cx="86" cy="44" r="10" fill="url(#bStone)"/>
+          <svg class="hero-art" viewBox="0 0 180 130" fill="none">
             <defs>
-              <radialGradient id="bStone" cx="35%" cy="35%"><stop offset="0%" stop-color="#555"/><stop offset="100%" stop-color="#0a0a0a"/></radialGradient>
-              <radialGradient id="wStone" cx="35%" cy="35%"><stop offset="0%" stop-color="#fff"/><stop offset="100%" stop-color="#ccc"/></radialGradient>
+              <linearGradient id="kayaTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#eab86b"/><stop offset="100%" stop-color="#b88235"/></linearGradient>
+              <linearGradient id="kayaSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8d5e21"/><stop offset="100%" stop-color="#5c3a11"/></linearGradient>
+              <radialGradient id="bSt" cx="35%" cy="30%"><stop offset="0%" stop-color="#5a5a5a"/><stop offset="100%" stop-color="#0a0a0a"/></radialGradient>
+              <radialGradient id="wSt" cx="35%" cy="30%"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#c9c9c9"/></radialGradient>
+              <radialGradient id="bowl" cx="40%" cy="30%"><stop offset="0%" stop-color="#875229"/><stop offset="100%" stop-color="#3c210e"/></radialGradient>
             </defs>
+            <!-- Goke Stone Bowls -->
+            <ellipse cx="152" cy="40" rx="22" ry="14" fill="url(#bowl)" stroke="#2a1507" stroke-width="2"/>
+            <ellipse cx="152" cy="36" rx="16" ry="9" fill="#1a1a1a"/>
+            <circle cx="148" cy="35" r="5" fill="url(#bSt)"/><circle cx="156" cy="37" r="5" fill="url(#bSt)"/>
+            <ellipse cx="154" cy="96" rx="22" ry="14" fill="url(#bowl)" stroke="#2a1507" stroke-width="2"/>
+            <ellipse cx="154" cy="92" rx="16" ry="9" fill="#dcdcdc"/>
+            <circle cx="150" cy="91" r="5" fill="url(#wSt)"/><circle cx="158" cy="93" r="5" fill="url(#wSt)"/>
+            <!-- 3D Perspective Goban Table -->
+            <polygon points="10,96 122,96 122,114 10,114" fill="url(#kayaSide)"/>
+            <polygon points="24,18 116,18 126,96 10,96" fill="url(#kayaTop)" stroke="#704917" stroke-width="2"/>
+            <path d="M26 32H114M22 48H117M18 64H120M14 80H123M36 20L28 92M56 20L52 92M76 20L76 92M96 20L100 92" stroke="#3f280c" stroke-width="1.6"/>
+            <circle cx="54" cy="48" r="8" fill="url(#bSt)"/><circle cx="76" cy="48" r="8" fill="url(#wSt)"/>
+            <circle cx="76" cy="64" r="8" fill="url(#bSt)"/><circle cx="52" cy="64" r="8" fill="url(#wSt)"/>
+            <circle cx="98" cy="48" r="8" fill="url(#bSt)"/><circle cx="99" cy="64" r="8" fill="url(#wSt)"/>
           </svg>
         </div>
 
-        <!-- Clean Stats Strip -->
+        <!-- Statistics Strip -->
         <div>
           <div class="sec-head">
             <span>Statistics</span>
@@ -415,22 +417,22 @@
           </div>
           <div class="stats-strip">
             <div class="stat-tile">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="#81b64c"><path d="M13 2L4 14h7l-1 8 10-12h-7l1-8z"/></svg>
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="#81b64c"><path d="M13 2L4 14h7l-1 8 10-12h-7l1-8z"/></svg>
               <div class="val" id="st-gor">920</div>
               <div class="lbl">GoR (<span id="st-rank">12k</span>)</div>
             </div>
             <div class="stat-tile">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="#26c2a3"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2z"/></svg>
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="#26c2a3"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2z"/></svg>
               <div class="val" id="st-wl">0-0</div>
               <div class="lbl">Wins - Losses</div>
             </div>
             <div class="stat-tile">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="#e5b849"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 00-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 000-5z"/></svg>
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="#e5b849"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 00-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 000-5z"/></svg>
               <div class="val" id="st-pz">0</div>
               <div class="lbl">Tasks Solved</div>
             </div>
             <div class="stat-tile">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="#e6912c"><path d="M13.5 0.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5 0.67z"/></svg>
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="#e6912c"><path d="M13.5 0.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5 0.67z"/></svg>
               <div class="val" id="st-streak">0</div>
               <div class="lbl">Puzzle Streak</div>
             </div>
@@ -447,13 +449,13 @@
         </div>
       </div>
 
-      <!-- Clean Right Play Dock: ONLY 2 Primary Buttons (Play + Play Request) -->
+      <!-- Clean Right Play Dock: ONLY 2 Primary Buttons -->
       <div class="play-dock">
         <div class="dock-art-card">
-          <div style="width:52px; height:52px; flex-shrink:0;" id="dock-cat-art"></div>
+          <div style="width:64px; height:64px; flex-shrink:0;" id="dock-cat-art"></div>
           <div>
-            <div style="font-weight:900; font-size:1.15rem;">Ready for a Match?</div>
-            <div style="font-size:0.86rem; color:var(--muted);">Choose Bots, Masters, 1-iPad, or Online.</div>
+            <div style="font-weight:900; font-size:1.15rem;">Ready to Play?</div>
+            <div style="font-size:0.9rem; color:var(--muted);">Choose Masters, Bots, 1-iPad, or QR Challenge.</div>
           </div>
         </div>
 
@@ -497,18 +499,7 @@
               <span>PREMOVE: <strong id="premove-coord">D4</strong></span>
               <button class="btn btn-sm btn-red" style="min-height:26px; padding:2px 8px;" onclick="clearPremoves()">✕</button>
             </div>
-
-            <div class="board-banner pass-banner" id="pass-banner">⚪ White Passed</div>
-
-            <!-- Scoring Confirmation Bar (Appears after 2 consecutive passes!) -->
-            <div class="scoring-overlay-bar" id="scoring-box">
-              <div style="font-weight:900; font-size:1rem; color:var(--amber);">2 Consecutive Passes — Japanese Territory Scoring</div>
-              <div id="scoring-breakdown" style="font-size:0.92rem; line-height:1.45;">Tap dead stones on the board to mark them, then confirm:</div>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                <button class="btn btn-green" onclick="acceptScore()">✓ Confirm &amp; Show Winner</button>
-                <button class="btn" onclick="resumeFromScoring()">↺ Resume Play</button>
-              </div>
-            </div>
+            <div class="board-banner pass-banner" id="pass-banner">White Passed</div>
 
             <div class="winner-overlay" id="winner-overlay">
               <div class="winner-card">
@@ -547,9 +538,19 @@
         </div>
 
         <div class="side-body">
+          <!-- Scoring card inside Sidebar (keeps all board stones 100% clickable!) -->
+          <div class="scoring-side-card" id="scoring-box">
+            <div style="font-weight:900; font-size:1rem; color:var(--amber);">2 Consecutive Passes — Scoring</div>
+            <div id="scoring-breakdown" style="font-size:0.92rem; line-height:1.45;">Tap dead stones on the board to mark them, then confirm:</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button class="btn btn-green" onclick="acceptScore()">✓ Confirm Winner</button>
+              <button class="btn" onclick="resumeFromScoring()">↺ Resume</button>
+            </div>
+          </div>
+
           <div id="room-wait-card" style="display:none; background:var(--bg-dark); border:2px solid var(--green); border-radius:10px; padding:12px; text-align:center; gap:8px; flex-direction:column;">
             <div style="font-weight:900; font-size:1.05rem;">Waiting for Friend...</div>
-            <div style="font-size:1.2rem; font-weight:900; letter-spacing:2px; color:var(--green);" id="wait-room-code">ABC123</div>
+            <div style="font-size:1.25rem; font-weight:900; letter-spacing:2px; color:var(--green);" id="wait-room-code">ABC123</div>
             <div class="qr-box" id="wait-qr-box"></div>
             <button class="btn btn-sm" onclick="copyInviteLink()">Copy Invite Link</button>
           </div>
@@ -583,7 +584,7 @@
     </div>
   </section>
 
-  <!-- ================= 3. PUZZLES (INFINITE GENERATOR + MAP) ================= -->
+  <!-- ================= 3. PUZZLES (INFINITE GENERATOR) ================= -->
   <section id="view-puzzles" class="view">
     <div class="board-workspace">
       <div class="board-stage">
@@ -665,7 +666,7 @@
     </div>
   </section>
 
-  <!-- ================= 5. GAME REVIEW / ANALYSIS ================= -->
+  <!-- ================= 5. GAME REVIEW / ANALYSIS (AUTO-PLAY + KEYBOARD ARROWS) ================= -->
   <section id="view-analysis" class="view">
     <div class="board-workspace">
       <div class="board-stage">
@@ -677,10 +678,11 @@
           <div class="goban-wrap"><canvas id="analysis-canvas" class="goban"></canvas></div>
         </div>
         <div style="display:flex; gap:8px; width:min(100%, calc(100dvh - 160px));">
-          <button class="btn" style="flex:1" onclick="anJump(0)">|&lt;</button>
-          <button class="btn" style="flex:1" onclick="anJump(anIdx - 1)">&lt;</button>
-          <button class="btn" style="flex:1" onclick="anJump(anIdx + 1)">&gt;</button>
-          <button class="btn" style="flex:1" onclick="anJump(anMainMoves.length)">&gt;|</button>
+          <button class="btn" style="flex:1" onclick="anJump(0)" title="Up Arrow">|&lt;</button>
+          <button class="btn" style="flex:1" onclick="anJump(anIdx - 1)" title="Left Arrow">&lt;</button>
+          <button class="btn btn-green" id="an-autoplay-btn" style="flex:1.4" onclick="toggleAnalysisAutoPlay()" title="Spacebar">▶ Auto</button>
+          <button class="btn" style="flex:1" onclick="anJump(anIdx + 1)" title="Right Arrow">&gt;</button>
+          <button class="btn" style="flex:1" onclick="anJump(anMainMoves.length)" title="Down Arrow">&gt;|</button>
         </div>
       </div>
 
@@ -703,7 +705,7 @@
 
           <div class="coach-card" id="an-coach-card">
             <div class="coach-cat" id="an-cat-art"></div>
-            <div class="coach-bubble" id="an-move-summary">Click Analyze to review moves.</div>
+            <div class="coach-bubble" id="an-move-summary">Press ▶ Auto or use ← / → arrow keys to review!</div>
           </div>
 
           <canvas id="winrate-chart" class="chart-box" title="Winner's Line — Click to jump"></canvas>
@@ -765,24 +767,24 @@
   </section>
 </main>
 
-<!-- UNIFIED PLAY MODAL (Choose ALL Modes & Real Master Bots!) -->
+<!-- UNIFIED PLAY MODAL -->
 <div class="modal-backdrop" id="play-hub-modal">
-  <div class="modal-card" style="max-width:560px;">
+  <div class="modal-card" style="max-width:580px;">
     <button class="modal-close" onclick="closeModal('play-hub-modal')">✕</button>
-    <h2 style="font-weight:900; font-size:1.4rem;">Play Go</h2>
+    <h2 style="font-weight:900; font-size:1.45rem;">Play Go</h2>
 
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
       <select id="hub-size"><option value="9" selected>9 × 9 Board</option><option value="13">13 × 13 Board</option><option value="19">19 × 19 Board</option></select>
       <select id="hub-color"><option value="1" selected>Play Black (First)</option><option value="2">Play White (+6.5 Komi)</option></select>
     </div>
 
-    <div style="font-weight:800; color:var(--muted); font-size:0.85rem; text-transform:uppercase;">Choose Opponent / Master</div>
+    <div style="font-weight:800; color:var(--muted); font-size:0.85rem; text-transform:uppercase;">Choose Opponent / World Champion</div>
     <div class="bot-grid" id="hub-bot-grid"></div>
 
-    <label style="display:flex; align-items:center; gap:8px; font-size:0.92rem; cursor:pointer;">
+    <label style="display:flex; align-items:center; gap:8px; font-size:0.94rem; cursor:pointer;">
       <input type="checkbox" id="hub-coach-mode" style="width:auto"> Enable Sensei Coach (Show Evaluation Bar)
     </label>
-    <label style="display:flex; align-items:center; gap:8px; font-size:0.92rem; cursor:pointer;">
+    <label style="display:flex; align-items:center; gap:8px; font-size:0.94rem; cursor:pointer;">
       <input type="checkbox" id="bot-think-delay" checked style="width:auto"> Realistic Thinking Clock (Allows Premoves)
     </label>
 
@@ -793,11 +795,11 @@
   </div>
 </div>
 
-<!-- PLAY REQUEST MODAL (Room ID + Scannable QR Code + Settings!) -->
+<!-- PLAY REQUEST MODAL (Room ID + Scannable QR Code) -->
 <div class="modal-backdrop" id="play-request-modal">
   <div class="modal-card" style="max-width:460px;">
     <button class="modal-close" onclick="closeModal('play-request-modal')">✕</button>
-    <h2 style="font-weight:900; font-size:1.35rem;">Play Request (Invite via ID &amp; QR)</h2>
+    <h2 style="font-weight:900; font-size:1.35rem;">Play Request (Room ID &amp; QR)</h2>
 
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
       <select id="req-size"><option value="9" selected>9 × 9</option><option value="13">13 × 13</option><option value="19">19 × 19</option></select>
@@ -867,7 +869,7 @@
   </div>
 </div>
 
-<!-- ELO CONVERTER MODAL (In More only!) -->
+<!-- ELO CONVERTER MODAL -->
 <div class="modal-backdrop" id="elo-modal">
   <div class="modal-card" style="max-width:540px;">
     <button class="modal-close" onclick="closeModal('elo-modal')">✕</button>
@@ -885,50 +887,77 @@
 <div class="toast" id="toast"></div>
 
 <script>
-/* ================= SVG ILLUSTRATIONS (HIGH QUALITY VECTOR ART) ================= */
+/* ================= HIGH-DETAIL ILLUSTRATED VECTOR ART ================= */
 function senseiCatSVG(mood = 'neutral') {
-  const mouth = mood === 'happy' ? 'M26 42 Q32 48 38 42' : mood === 'shock' ? 'M29 44 A3 3 0 1 0 35 44 A3 3 0 1 0 29 44' : 'M28 43 Q32 45 36 43';
-  const eyeL = mood === 'happy' ? '<path d="M21 31 Q24 27 27 31" stroke="#111" stroke-width="2.5" fill="none" stroke-linecap="round"/>' : '<circle cx="24" cy="31" r="3" fill="#111"/><circle cx="25" cy="30" r="1" fill="#fff"/>';
-  const eyeR = mood === 'happy' ? '<path d="M37 31 Q40 27 43 31" stroke="#111" stroke-width="2.5" fill="none" stroke-linecap="round"/>' : '<circle cx="40" cy="31" r="3" fill="#111"/><circle cx="41" cy="30" r="1" fill="#fff"/>';
+  const mouth = mood === 'happy'
+    ? '<path d="M25 41 Q32 48 39 41" stroke="#3a1f0d" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+    : mood === 'shock'
+      ? '<ellipse cx="32" cy="43" rx="3.5" ry="4.5" fill="#7c2d12"/>'
+      : '<path d="M27 42 Q32 44 37 42" stroke="#3a1f0d" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  const eyes = mood === 'happy'
+    ? '<path d="M20 30 Q24 25 28 30" stroke="#1e1b18" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M36 30 Q40 25 44 30" stroke="#1e1b18" stroke-width="2.8" fill="none" stroke-linecap="round"/>'
+    : '<ellipse cx="24" cy="30" rx="3.8" ry="4.2" fill="#1e1b18"/><circle cx="25.3" cy="28.5" r="1.4" fill="#fff"/><ellipse cx="40" cy="30" rx="3.8" ry="4.2" fill="#1e1b18"/><circle cx="41.3" cy="28.5" r="1.4" fill="#fff"/>';
   return `<svg viewBox="0 0 64 64" width="100%" height="100%">
-    <rect width="64" height="64" rx="12" fill="#2b2824"/>
-    <path d="M14 58 C14 48 50 48 50 58" fill="#4e7837"/>
-    <path d="M16 26 L13 10 L26 18 Z" fill="#f3a852" stroke="#c87b28" stroke-width="1.5"/>
-    <path d="M48 26 L51 10 L38 18 Z" fill="#f3a852" stroke="#c87b28" stroke-width="1.5"/>
-    <circle cx="32" cy="33" r="18" fill="#f5b96e" stroke="#c87b28" stroke-width="1.5"/>
-    <rect x="14" y="19" width="36" height="5" rx="2.5" fill="#81b64c"/>
-    ${eyeL}${eyeR}
-    <polygon points="30,36 34,36 32,39" fill="#e06c75"/>
-    <path d="${mouth}" stroke="#111" stroke-width="2" fill="none" stroke-linecap="round"/>
-    <path d="M10 34 L20 35 M10 38 L20 38 M54 34 L44 35 M54 38 L44 38" stroke="#8a5a24" stroke-width="1.4" stroke-linecap="round"/>
+    <defs>
+      <radialGradient id="catBg" cx="50%" cy="30%"><stop offset="0%" stop-color="#425432"/><stop offset="100%" stop-color="#1e221b"/></radialGradient>
+      <radialGradient id="catFur" cx="40%" cy="30%"><stop offset="0%" stop-color="#ffd089"/><stop offset="100%" stop-color="#d68438"/></radialGradient>
+    </defs>
+    <rect width="64" height="64" rx="12" fill="url(#catBg)"/>
+    <!-- Kimono Collar -->
+    <path d="M10 64 C10 47 54 47 54 64" fill="#2c4521"/>
+    <path d="M22 50 L32 62 L42 50" fill="#ece9e2" stroke="#81b64c" stroke-width="2"/>
+    <!-- Ears -->
+    <path d="M15 26 L11 8 L26 16 Z" fill="#e89a47" stroke="#b06520" stroke-width="1.5"/>
+    <path d="M16 22 L14 13 L23 18 Z" fill="#f7b2a6"/>
+    <path d="M49 26 L53 8 L38 16 Z" fill="#e89a47" stroke="#b06520" stroke-width="1.5"/>
+    <path d="M48 22 L50 13 L41 18 Z" fill="#f7b2a6"/>
+    <!-- Head & Shading -->
+    <ellipse cx="32" cy="33" rx="19" ry="17" fill="url(#catFur)" stroke="#b06520" stroke-width="1.4"/>
+    <ellipse cx="32" cy="39" rx="11" ry="8" fill="#fff3df" opacity="0.9"/>
+    <!-- Headband -->
+    <path d="M14 21 Q32 16 50 21 L50 25 Q32 20 14 25 Z" fill="#81b64c"/>
+    <circle cx="32" cy="21" r="3" fill="#fff"/>
+    ${eyes}
+    <polygon points="30,35 34,35 32,38.5" fill="#e06c75"/>
+    ${mouth}
+    <path d="M8 33 L19 35 M8 38 L19 38 M56 33 L45 35 M56 38 L45 38" stroke="#7c4a1a" stroke-width="1.4" stroke-linecap="round"/>
   </svg>`;
 }
 
-function portraitSVG(bg, hair, skin, suit, glasses = false, badgeTxt = '') {
+function portraitSVG(bg1, bg2, hair, skin, suit, tie, glasses = false, badgeTxt = '') {
+  const uid = 'p' + Math.random().toString(36).slice(2, 7);
   return `<svg viewBox="0 0 64 64" width="100%" height="100%">
-    <rect width="64" height="64" rx="10" fill="${bg}"/>
-    <path d="M12 64 C12 46 52 46 52 64" fill="${suit}"/>
-    <circle cx="32" cy="29" r="14" fill="${skin}"/>
-    <path d="M18 26 C18 12 46 12 46 26 C42 19 22 19 18 26 Z" fill="${hair}"/>
-    <circle cx="27" cy="29" r="2" fill="#111"/><circle cx="37" cy="29" r="2" fill="#111"/>
-    ${glasses ? '<rect x="22" y="25" width="8" height="6" rx="2" fill="none" stroke="#222" stroke-width="1.6"/><rect x="34" y="25" width="8" height="6" rx="2" fill="none" stroke="#222" stroke-width="1.6"/><path d="M30 28 H34" stroke="#222" stroke-width="1.6"/>' : ''}
-    <path d="M28 36 Q32 39 36 36" stroke="#7c4a35" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-    ${badgeTxt ? `<rect x="38" y="4" width="22" height="14" rx="4" fill="#111" opacity="0.8"/><text x="49" y="14" fill="#81b64c" font-size="9" font-weight="900" text-anchor="middle">${badgeTxt}</text>` : ''}
+    <defs>
+      <linearGradient id="${uid}bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient>
+      <radialGradient id="${uid}sk" cx="40%" cy="30%"><stop offset="0%" stop-color="${skin}"/><stop offset="100%" stop-color="#c99b7c"/></radialGradient>
+    </defs>
+    <rect width="64" height="64" rx="10" fill="url(#${uid}bg)"/>
+    <path d="M8 64 C8 44 56 44 56 64" fill="${suit}"/>
+    <polygon points="26,48 32,62 38,48" fill="#f3f4f6"/>
+    <polygon points="30,50 34,50 33,62 31,62" fill="${tie}"/>
+    <rect x="27" y="40" width="10" height="10" rx="4" fill="url(#${uid}sk)"/>
+    <ellipse cx="32" cy="28" rx="13.5" ry="15" fill="url(#${uid}sk)"/>
+    <path d="M18 26 C18 10 46 10 46 26 C42 18 22 18 18 26 Z" fill="${hair}"/>
+    <circle cx="26.5" cy="28" r="2.1" fill="#18181b"/><circle cx="37.5" cy="28" r="2.1" fill="#18181b"/>
+    <path d="M23 23.5 Q26.5 22 29.5 23.5 M34.5 23.5 Q37.5 22 41 23.5" stroke="${hair}" stroke-width="1.5" fill="none"/>
+    ${glasses ? '<rect x="21.5" y="24.5" width="9" height="6.5" rx="2" fill="rgba(255,255,255,0.12)" stroke="#111" stroke-width="1.6"/><rect x="33.5" y="24.5" width="9" height="6.5" rx="2" fill="rgba(255,255,255,0.12)" stroke="#111" stroke-width="1.6"/><path d="M30.5 27.5 H33.5" stroke="#111" stroke-width="1.6"/>' : ''}
+    <path d="M27.5 36 Q32 39 36.5 36" stroke="#7c4a35" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    ${badgeTxt ? `<rect x="37" y="4" width="23" height="14" rx="4" fill="#111" opacity="0.85"/><text x="48.5" y="14" fill="#81b64c" font-size="9.5" font-weight="900" text-anchor="middle">${badgeTxt}</text>` : ''}
   </svg>`;
 }
 
-const TROPHY_SVG = `<svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#2f3b24"/><path d="M44 18h-4v-4H24v4h-4c-2.2 0-4 1.8-4 4v3c0 5.1 3.8 9.3 8.8 9.9 1.3 3 4 5.2 7.2 5.9V48h-8v4h16v-4h-8v-7.2c3.2-.7 5.9-2.9 7.2-5.9 5-.6 8.8-4.8 8.8-9.9v-3c0-2.2-1.8-4-4-4z" fill="#f0c15c"/></svg>`;
+const TROPHY_SVG = `<svg width="72" height="72" viewBox="0 0 64 64"><defs><linearGradient id="trG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#ca8a04"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="#2b3821" stroke="#81b64c" stroke-width="2"/><path d="M44 18h-4v-4H24v4h-4c-2.2 0-4 1.8-4 4v3c0 5.1 3.8 9.3 8.8 9.9 1.3 3 4 5.2 7.2 5.9V48h-8v4h16v-4h-8v-7.2c3.2-.7 5.9-2.9 7.2-5.9 5-.6 8.8-4.8 8.8-9.9v-3c0-2.2-1.8-4-4-4z" fill="url(#trG)"/></svg>`;
 
 /* ================= REAL GO LEGENDS & BOTS ================= */
 const BOTS = [
-  { id:'bot1', name:'Hana', rank:'22k', gor:150, level:1, quote:'Just learning liberties!', avatar: portraitSVG('#3b4a3f','#5c3825','#fbdcc4','#81b64c',false,'22k') },
-  { id:'bot2', name:'Kibo', rank:'16k', gor:500, level:1, quote:'Loves aggressive captures.', avatar: portraitSVG('#4a3931','#222','#f3cbb0','#c96b3b',false,'16k') },
-  { id:'bot3', name:'Tengen', rank:'10k', gor:1100, level:2, quote:'Balanced club player.', avatar: portraitSVG('#2f3f4a','#1a1a1a','#ecc7aa','#3b6e8c',true,'10k') },
-  { id:'bot4', name:'Cho Chikun', rank:'2d', gor:2150, level:3, quote:'9-Dan · King of Survival!', avatar: portraitSVG('#3c334a','#555','#e8c0a0','#6b4c9a',true,'9p') },
-  { id:'bot5', name:'Lee Sedol', rank:'3d', gor:2300, level:3, quote:'9-Dan · God\'s Move fighter.', avatar: portraitSVG('#4a2d36','#111','#f0cab0','#9b3b4e',false,'9p') },
-  { id:'bot6', name:'Ke Jie', rank:'4d', gor:2450, level:4, quote:'9-Dan · Sharp speed reader.', avatar: portraitSVG('#2b3e42','#181818','#f3cfb6','#26a69a',true,'9p') },
-  { id:'bot7', name:'Shin Jin-seo', rank:'5d', gor:2600, level:4, quote:'World #1 · "Magnus of Go"', avatar: portraitSVG('#2b3248','#111','#f7d9c4','#3f51b5',false,'#1') },
-  { id:'bot8', name:'KataGo Mini', rank:'6d', gor:2750, level:4, quote:'Deep MCTS Neural Engine.', avatar: portraitSVG('#1e2d24','#0f0f0f','#a7f3d0','#10b981',false,'AI') }
+  { id:'bot1', name:'Hana', rank:'22k', gor:150, level:1, quote:'Just learning liberties!', avatar: portraitSVG('#435838','#273520','#5c3825','#fde2c8','#81b64c','#e5b849',false,'22k') },
+  { id:'bot2', name:'Kibo', rank:'16k', gor:500, level:1, quote:'Loves bold captures.', avatar: portraitSVG('#5c4132','#2e1f17','#222','#f6d1b8','#c96b3b','#111',false,'16k') },
+  { id:'bot3', name:'Tengen', rank:'10k', gor:1100, level:2, quote:'Balanced club player.', avatar: portraitSVG('#2f4858','#1a2832','#1a1a1a','#ecc7aa','#3b6e8c','#ca3431',true,'10k') },
+  { id:'bot4', name:'Cho Chikun', rank:'2d', gor:2150, level:3, quote:'9-Dan · King of Survival!', avatar: portraitSVG('#453759','#241c30','#6b7280','#ecc5a8','#5b4282','#f0c15c',true,'9p') },
+  { id:'bot5', name:'Lee Sedol', rank:'3d', gor:2300, level:3, quote:'9-Dan · God\'s Move fighter.', avatar: portraitSVG('#5e2d3b','#2b141b','#111','#f3cdb4','#9b3b4e','#111',false,'9p') },
+  { id:'bot6', name:'Ke Jie', rank:'4d', gor:2450, level:4, quote:'9-Dan · Sharp speed reader.', avatar: portraitSVG('#284b4f','#142628','#181818','#f3cfb6','#1d8a7e','#e5b849',true,'9p') },
+  { id:'bot7', name:'Shin Jin-seo', rank:'5d', gor:2600, level:4, quote:'World #1 · "Magnus of Go"', avatar: portraitSVG('#2c385e','#161c30','#111','#fae0cc','#3f51b5','#26c2a3',false,'#1') },
+  { id:'bot8', name:'KataGo Mini', rank:'6d', gor:2750, level:4, quote:'Deep MCTS AI Engine.', avatar: portraitSVG('#1b382a','#0d1c15','#0f0f0f','#a7f3d0','#10b981','#111',false,'AI') }
 ];
 
 /* ================= RATING SYSTEM (SCALES FROM 100 ELO+) ================= */
@@ -936,9 +965,7 @@ function gorToRank(gor) {
   if (gor >= 2050) return `${Math.min(9, Math.floor((gor - 2050) / 100) + 1)}d`;
   return `${Math.min(30, Math.max(1, Math.ceil((2050 - gor) / 100)))}k`;
 }
-function gorToChessElo(gor) {
-  return Math.max(100, Math.round(gor * 0.92 + 50));
-}
+function gorToChessElo(gor) { return Math.max(100, Math.round(gor * 0.92 + 50)); }
 function calcEloDelta(rA, rB, scoreA) {
   const k = rA < 1200 ? 45 : rA < 2000 ? 32 : 20;
   return Math.round(k * (scoreA - 1 / (1 + Math.pow(10, (rB - rA) / 400))));
@@ -986,7 +1013,7 @@ function toggleSoundGlobal() {
   document.getElementById('more-sound-lbl').style.color = soundEnabled ? 'var(--green)' : 'var(--muted)';
 }
 
-/* ================= GO ENGINE ================= */
+/* ================= CORE GO ENGINE ================= */
 class GoGame {
   constructor(size = 9, komi = 6.5) {
     this.size = size; this.komi = komi; this.board = new Uint8Array(size * size);
@@ -1240,10 +1267,10 @@ function getTopAICandidates(gs, count = 2) {
   });
 }
 
-/* ================= GOBAN RENDERER + STONE DROP ANIMATIONS ================= */
-let stonePopAnim = null; // { canvasId, idx, start, dur }
+/* ================= GOBAN RENDERER + STONE ANIMATIONS ================= */
+let stonePopAnim = null;
 function triggerStoneDrop(canvasId, idx) {
-  stonePopAnim = { canvasId, idx, start: performance.now(), dur: 220 };
+  stonePopAnim = { canvasId, idx, start: performance.now(), dur: 200 };
   function tick() {
     if (!stonePopAnim) return;
     if (canvasId === 'play-canvas') renderPlayBoard();
@@ -1268,8 +1295,13 @@ function drawGoban(canvas, opts) {
   const ctx = canvas.getContext('2d'), w = canvas.width, pad = w * 0.068, cell = (w - pad * 2) / (size - 1);
 
   const grad = ctx.createLinearGradient(0, 0, w, w);
-  grad.addColorStop(0, '#dfb56d'); grad.addColorStop(0.5, '#d2a357'); grad.addColorStop(1, '#c39045');
+  grad.addColorStop(0, '#e3ba72'); grad.addColorStop(0.5, '#d4a65a'); grad.addColorStop(1, '#c08b3f');
   ctx.fillStyle = grad; ctx.fillRect(0, 0, w, w);
+
+  // Subtle wood bevel frame
+  ctx.strokeStyle = 'rgba(70, 42, 10, 0.35)';
+  ctx.lineWidth = Math.max(3, w * 0.01);
+  ctx.strokeRect(0, 0, w, w);
 
   if (influenceMap) {
     for (let i = 0; i < size * size; i++) if (board[i] === 0 && Math.abs(influenceMap[i]) >= 5) {
@@ -1315,12 +1347,11 @@ function drawGoban(canvas, opts) {
     }
   }
 
-  // Chess.com-style Premoves: clean crimson-red tile highlight + translucent stone
   premoves.forEach((pIdx) => {
     if (board[pIdx] !== 0) return;
     const pxX = pad + (pIdx % size) * cell, pxY = pad + Math.floor(pIdx / size) * cell;
     ctx.save();
-    ctx.fillStyle = 'rgba(224, 79, 68, 0.45)';
+    ctx.fillStyle = 'rgba(224, 79, 68, 0.46)';
     ctx.fillRect(pxX - cell * 0.48, pxY - cell * 0.48, cell * 0.96, cell * 0.96);
     ctx.globalAlpha = 0.58;
     ctx.beginPath(); ctx.arc(pxX, pxY, cell * 0.44, 0, Math.PI * 2);
@@ -1344,15 +1375,15 @@ function drawGoban(canvas, opts) {
     let scale = 1;
     if (stonePopAnim && stonePopAnim.canvasId === canvas.id && stonePopAnim.idx === i) {
       const p = Math.min(1, (performance.now() - stonePopAnim.start) / stonePopAnim.dur);
-      scale = p < 0.6 ? 1.18 - (1.18 - 1) * (p / 0.6) : 1;
+      scale = p < 0.6 ? 1.18 - 0.18 * (p / 0.6) : 1;
     }
     ctx.save();
     if (isDead) ctx.globalAlpha = 0.4;
     ctx.beginPath(); ctx.arc(cx + r * 0.08, cy + r * 0.1, r * scale, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.36)'; ctx.fill();
     ctx.beginPath(); ctx.arc(cx, cy, r * scale, 0, Math.PI * 2);
-    const sg = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r * scale);
-    if (c === 1) { sg.addColorStop(0, '#4b4b4b'); sg.addColorStop(1, '#0c0c0c'); }
-    else { sg.addColorStop(0, '#ffffff'); sg.addColorStop(1, '#d1d1d1'); }
+    const sg = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.08, cx, cy, r * scale);
+    if (c === 1) { sg.addColorStop(0, '#555555'); sg.addColorStop(0.55, '#1c1c1c'); sg.addColorStop(1, '#080808'); }
+    else { sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.7, '#eaeaea'); sg.addColorStop(1, '#c5c5c5'); }
     ctx.fillStyle = sg; ctx.fill();
     if (atariSet.has(i)) { ctx.strokeStyle = '#ef4444'; ctx.lineWidth = Math.max(2, r * 0.12); ctx.stroke(); }
     if (i === lastMove) {
@@ -1367,7 +1398,6 @@ function drawGoban(canvas, opts) {
     ctx.restore();
   }
 
-  // Green ★ Best Move Icon (no 1,2,3 numbers!)
   if (bestStarIdx >= 0 && board[bestStarIdx] === 0) {
     const ax = pad + (bestStarIdx % size) * cell, ay = pad + Math.floor(bestStarIdx / size) * cell;
     ctx.save();
@@ -1394,7 +1424,7 @@ function drawGoban(canvas, opts) {
       [0, 0.18].forEach((delay, k) => {
         const p = Math.max(0, Math.min(1, (progress - delay) / 0.75));
         if (p > 0 && p < 1) {
-          ctx.beginPath(); ctx.arc(fxX, fxY, r * (1 + p * (symbol === '!!' ? 3.2 : 1.9)), 0, Math.PI * 2);
+          ctx.beginPath(); ctx.arc(fxX, fxY, r * (1 + p * (symbol === '!!' ? 3.2 : 1.8)), 0, Math.PI * 2);
           ctx.strokeStyle = color; ctx.globalAlpha = (1 - p) * 0.9;
           ctx.lineWidth = Math.max(2, (k === 0 ? 5 : 3) * dpr * (1 - p)); ctx.stroke();
         }
@@ -1466,7 +1496,7 @@ window.addEventListener('load', () => setTimeout(initGoogleButton, 400));
 
 function handleGoogleSetupInfo() {
   if (googleClientId && typeof google !== 'undefined' && google.accounts?.id) { google.accounts.id.prompt(); return; }
-  document.getElementById('auth-msg').textContent = 'Sign in with a KayaGo account below, or add GOOGLE_CLIENT_ID in Vercel.';
+  document.getElementById('auth-msg').textContent = 'Set GOOGLE_CLIENT_ID in Vercel Environment Variables, or create a KayaGo account below.';
 }
 function openAuthModal() { document.getElementById('auth-msg').textContent = ''; openModal('auth-modal'); initGoogleButton(); }
 function openModal(id) { document.getElementById(id).style.display = 'flex'; }
@@ -1515,7 +1545,7 @@ function saveProfile(syncCloud = true) {
   document.getElementById('more-auth-sub').textContent = isSignedIn ? `${profile.provider === 'google' ? 'Google' : 'Signed In'} ›` : 'Sign In ›';
   document.getElementById('pm-logout-btn').style.display = isSignedIn ? 'inline-flex' : 'none';
 
-  const defaultAv = portraitSVG('#2f3b24','#111','#ecc7aa','#81b64c',false,rank);
+  const defaultAv = portraitSVG('#37452a','#1e2617','#111','#ecc7aa','#81b64c','#fff',false,rank);
   const av = profile.avatarUrl ? `<img src="${profile.avatarUrl}" alt="av">` : defaultAv;
   document.getElementById('top-user-av').innerHTML = av;
   document.getElementById('pm-avatar').innerHTML = av;
@@ -1539,10 +1569,7 @@ function saveProfile(syncCloud = true) {
   if (syncCloud && apiAvailable && profile.uid) apiPost({ action: 'profile_sync', ...profile });
 }
 
-function reviewHistorySgf(idx) {
-  const item = profile.history?.[idx]; if (!item?.sgf) return;
-  switchView('analysis'); importSGFText(item.sgf);
-}
+function reviewHistorySgf(idx) { const item = profile.history?.[idx]; if (!item?.sgf) return; switchView('analysis'); importSGFText(item.sgf); }
 function recordMatchHistory(vs, size, won, reason) {
   let sgf = `(;GM[1]SZ[${size}]KM[${game.komi}]`;
   game.moves.forEach(m => { sgf += `;${m.color === 1 ? 'B' : 'W'}[${game.idxToSgf(m.idx)}]`; });
@@ -1554,7 +1581,13 @@ function recordMatchHistory(vs, size, won, reason) {
 function resetProfile() { profile.gor = 920; profile.wins = 0; profile.losses = 0; profile.solvedIds = []; profile.solvedCount = 0; profile.streak = 0; profile.history = []; saveProfile(); showToast('Stats reset.'); }
 function showToast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(window.__toastTimer); window.__toastTimer = setTimeout(() => el.style.display = 'none', 2600); }
 
+function getActiveTab() {
+  const active = document.querySelector('.view.active');
+  return active ? active.id.replace('view-', '') : 'home';
+}
+
 function switchView(tabName) {
+  stopAnalysisAutoPlay();
   document.querySelectorAll('.pill-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tabName));
   if (tabName === 'play') renderPlayBoard();
@@ -1565,46 +1598,29 @@ function switchView(tabName) {
 }
 document.querySelectorAll('.pill-tab').forEach(btn => { btn.onclick = () => switchView(btn.dataset.tab); });
 
-/* ================= PLAY HUB & PLAY REQUEST (ROOM ID + QR CODE) ================= */
-let selectedBotId = 'bot7'; // Default: Shin Jin-seo!
-
+/* ================= PLAY HUB & PLAY REQUEST ================= */
+let selectedBotId = 'bot7';
 function renderPlayHubBots() {
-  const grid = document.getElementById('hub-bot-grid');
-  grid.innerHTML = BOTS.map(b => `
+  document.getElementById('hub-bot-grid').innerHTML = BOTS.map(b => `
     <div class="bot-card ${b.id === selectedBotId ? 'selected' : ''}" onclick="selectedBotId='${b.id}'; renderPlayHubBots();">
       <div class="avatar-box" style="width:46px; height:46px;">${b.avatar}</div>
       <div style="line-height:1.25;">
         <div style="font-weight:900; font-size:0.95rem;">${b.name} <span style="color:var(--green)">(${b.rank})</span></div>
         <div style="font-size:0.78rem; color:var(--muted);">${b.quote}</div>
       </div>
-    </div>
-  `).join('');
+    </div>`).join('');
 }
 function openPlayHubModal() { renderPlayHubBots(); openModal('play-hub-modal'); }
 function startFromPlayHub() {
   closeModal('play-hub-modal');
-  const sz = Number(document.getElementById('hub-size').value);
-  const col = Number(document.getElementById('hub-color').value);
-  const coach = document.getElementById('hub-coach-mode').checked;
-  startMatchInternal('bot', selectedBotId, sz, col, coach);
+  startMatchInternal('bot', selectedBotId, Number(document.getElementById('hub-size').value), Number(document.getElementById('hub-color').value), document.getElementById('hub-coach-mode').checked);
 }
-
 function renderQRCode(container, text) {
   container.innerHTML = '';
-  if (typeof qrcode !== 'undefined') {
-    const qr = qrcode(0, 'M');
-    qr.addData(text); qr.make();
-    container.innerHTML = qr.createSvgTag(4, 0);
-  } else {
-    container.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(text)}" alt="QR">`;
-  }
+  if (typeof qrcode !== 'undefined') { const qr = qrcode(0, 'M'); qr.addData(text); qr.make(); container.innerHTML = qr.createSvgTag(4, 0); }
+  else container.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(text)}" alt="QR">`;
 }
-
-function openPlayRequestModal() {
-  document.getElementById('req-result').style.display = 'none';
-  openModal('play-request-modal');
-}
-
+function openPlayRequestModal() { document.getElementById('req-result').style.display = 'none'; openModal('play-request-modal'); }
 async function createRequestRoom() {
   if (!apiAvailable) { showToast('Deploy to Vercel for Online Play Requests.'); return; }
   const sz = Number(document.getElementById('req-size').value);
@@ -1617,7 +1633,6 @@ async function createRequestRoom() {
   document.getElementById('req-result').style.display = 'flex';
   window.__lastInviteLink = joinUrl;
 
-  // Also show waiting QR inside play screen so host sees as soon as friend joins!
   closeModal('play-request-modal');
   switchView('play');
   document.getElementById('room-wait-card').style.display = 'flex';
@@ -1625,19 +1640,11 @@ async function createRequestRoom() {
   renderQRCode(document.getElementById('wait-qr-box'), joinUrl);
   enterOnlineRoom(data.room);
 }
-
-function copyInviteLink() {
-  if (!window.__lastInviteLink) return;
-  navigator.clipboard?.writeText(window.__lastInviteLink).catch(() => {});
-  showToast('Invite link copied!');
-}
-
+function copyInviteLink() { if (!window.__lastInviteLink) return; navigator.clipboard?.writeText(window.__lastInviteLink).catch(() => {}); showToast('Invite link copied!'); }
 async function joinRoomById(codeRaw) {
-  const code = (codeRaw || '').trim().toUpperCase();
-  if (!code) return;
+  const code = (codeRaw || '').trim().toUpperCase(); if (!code) return;
   if (!apiAvailable) { showToast('Deploy to Vercel to join online rooms.'); return; }
-  closeModal('play-request-modal');
-  stopOnlinePolling(); switchView('play');
+  closeModal('play-request-modal'); stopOnlinePolling(); switchView('play');
   const data = await apiPost({ action: 'join', roomId: code, playerId, name: profile.name, gor: profile.gor });
   if (data?.room) { enterOnlineRoom(data.room); playSound('success'); }
 }
@@ -1664,15 +1671,8 @@ function showWinnerOverlay(winner, reason, deltaText = '') {
     <div><strong>${humanColor === 2 ? bName : tName}</strong><div style="font-size:0.82rem;color:var(--muted)">○ White ${winner === 2 ? '★' : ''}</div></div>`;
   document.getElementById('winner-overlay').style.display = 'flex';
 }
-function rematchCurrent() {
-  if (mode === 'local') launchTwoPlayer(game.size);
-  else startMatchInternal(mode, botId, game.size, humanColor, coachMode);
-}
-function toggleFaceToFace() {
-  faceToFaceFlip = !faceToFaceFlip;
-  document.getElementById('flip-lbl').textContent = faceToFaceFlip ? 'ON' : 'OFF';
-  document.getElementById('top-player-bar').classList.toggle('flipped-180', faceToFaceFlip);
-}
+function rematchCurrent() { if (mode === 'local') launchTwoPlayer(game.size); else startMatchInternal(mode, botId, game.size, humanColor, coachMode); }
+function toggleFaceToFace() { faceToFaceFlip = !faceToFaceFlip; document.getElementById('flip-lbl').textContent = faceToFaceFlip ? 'ON' : 'OFF'; document.getElementById('top-player-bar').classList.toggle('flipped-180', faceToFaceFlip); }
 function launchTwoPlayer(size) { startMatchInternal('local', 'local', size, 1, false); showToast(`2-Player (${size}×${size})! Black first.`); }
 
 function startMatchInternal(m, bId, size, col, isCoach) {
@@ -1715,11 +1715,7 @@ function startClockLoop() {
     if (c.mainMs > 0) c.mainMs = Math.max(0, c.mainMs - dt);
     else {
       c.byoCurrentMs = (c.byoCurrentMs ?? c.byoSec * 1000) - dt;
-      if (mode !== 'online' && c.byoCurrentMs <= 0) {
-        c.byoPeriods--;
-        if (c.byoPeriods <= 0) { finishOfflineGame(game.turn === 1 ? 2 : 1, 'on Time'); return; }
-        c.byoCurrentMs = c.byoSec * 1000;
-      }
+      if (mode !== 'online' && c.byoCurrentMs <= 0) { c.byoPeriods--; if (c.byoPeriods <= 0) { finishOfflineGame(game.turn === 1 ? 2 : 1, 'on Time'); return; } c.byoCurrentMs = c.byoSec * 1000; }
     }
     updateClockDisplay();
   }, 250);
@@ -1727,10 +1723,10 @@ function startClockLoop() {
 
 function updatePlayerHeaders() {
   const topColor = humanColor === 1 ? 2 : 1;
-  const userAv = profile.avatarUrl ? `<img src="${profile.avatarUrl}" alt="av">` : portraitSVG('#2f3b24','#111','#ecc7aa','#81b64c',false,gorToRank(profile.gor));
+  const userAv = profile.avatarUrl ? `<img src="${profile.avatarUrl}" alt="av">` : portraitSVG('#37452a','#1e2617','#111','#ecc7aa','#81b64c','#fff',false,gorToRank(profile.gor));
   if (mode === 'online' && onlinePlayers) {
     const tp = onlinePlayers[topColor], bp = onlinePlayers[humanColor];
-    document.getElementById('top-av-box').innerHTML = portraitSVG('#3a3733','#333','#e6c2a2','#5b8baf');
+    document.getElementById('top-av-box').innerHTML = portraitSVG('#3a3733','#222','#333','#e6c2a2','#5b8baf','#111');
     document.getElementById('bottom-av-box').innerHTML = userAv;
     document.getElementById('top-name').textContent = tp ? `${tp.name} (${gorToRank(tp.gor)})` : 'Waiting...';
     document.getElementById('top-rating').textContent = tp ? `${tp.gor} GoR` : 'Scan QR to join';
@@ -1787,8 +1783,9 @@ function updatePlayUI() {
     document.getElementById('scoring-box').style.display = 'flex';
     document.getElementById('pass-banner').style.display = 'none';
     document.getElementById('scoring-breakdown').innerHTML = `
-      <div>● Black: <strong>${sc.blackTotal.toFixed(1)}</strong> (${sc.terrB} terr + ${game.captures[1]} cap) · ○ White: <strong>${sc.whiteTotal.toFixed(1)}</strong> (${sc.terrW} terr + ${game.captures[2]} cap + 6.5)</div>
-      <div style="color:var(--green); font-weight:900; margin-top:3px;">Projected Winner: ${sc.winner === 1 ? 'Black' : 'White'} (+${sc.margin.toFixed(1)})</div>`;
+      <div>● Black: <strong>${sc.blackTotal.toFixed(1)}</strong> (${sc.terrB} terr + ${game.captures[1]} cap)</div>
+      <div>○ White: <strong>${sc.whiteTotal.toFixed(1)}</strong> (${sc.terrW} terr + ${game.captures[2]} cap + 6.5)</div>
+      <div style="color:var(--green); font-weight:900; margin-top:4px;">Winner: ${sc.winner === 1 ? 'Black' : 'White'} (+${sc.margin.toFixed(1)})</div>`;
   } else document.getElementById('scoring-box').style.display = 'none';
 
   updateClockDisplay(); renderPlayBoard();
@@ -1867,7 +1864,7 @@ function scheduleBotMove() {
     const moveIdx = pickBotMove(game, botId);
     if (moveIdx < 0) {
       game.pass(); addChat(bot.name, 'I pass.');
-      showPassBanner(game.turn === 1 ? 'White Passed!' : 'Black Passed!');
+      if (game.phase === 'play') showPassBanner(game.turn === 1 ? 'White Passed!' : 'Black Passed!');
     } else {
       const res = game.play(moveIdx, game.turn);
       if (res.ok) { playSound(res.captured.length ? 'capture' : 'stone'); triggerStoneDrop('play-canvas', moveIdx); }
@@ -1945,7 +1942,6 @@ function finishOfflineGame(winner, reason) {
   }
   playSound('success'); updatePlayUI(); showWinnerOverlay(winner, reason, deltaText);
 }
-function toggleEstimateTerritory() { showTerritoryEst = !showTerritoryEst; renderPlayBoard(); }
 function toggleAtariWarnings() {
   showAtariAlert = !showAtariAlert;
   document.getElementById('atari-lbl').textContent = showAtariAlert ? 'ON' : 'OFF';
@@ -2033,7 +2029,7 @@ function applyOnlineRoom(room) {
   }
 }
 
-/* ================= INFINITE VERIFIED TSUMEGO GENERATOR + CURATED PUZZLES ================= */
+/* ================= INFINITE TSUMEGO GENERATOR ================= */
 const CURATED_PUZZLES = [
   { id:'p1', title:'First Atari & Capture', rank:'25k', prompt:'Black to play — Capture the 2 White stones in atari.', hint:'Count White\'s liberties. Only G5 is open!', black:[[3,4],[4,3],[5,3],[4,5],[5,5]], white:[[4,4],[5,4]], solutions:[{move:[6,4], reply:null, successMsg:'Nice capture!'}] },
   { id:'p2', title:'Escape Atari!', rank:'22k', prompt:'Black to play — Your 2 stones only have 1 liberty! Save them.', hint:'Extend down to E3 to gain 3 liberties.', black:[[4,4],[4,5]], white:[[3,4],[3,5],[4,3],[5,4],[5,5]], solutions:[{move:[4,6], reply:null, successMsg:'Saved! Extending increases liberties to 3.'}] },
@@ -2063,18 +2059,13 @@ function transformSol(sol, rot, flip) {
     next: sol.next ? sol.next.map(n => transformSol(n, rot, flip)) : undefined
   };
 }
-
 function generateProceduralPuzzle(index) {
   const base = CURATED_PUZZLES[index % CURATED_PUZZLES.length];
   if (index < CURATED_PUZZLES.length) return base;
-  const rot = (index * 3 + Math.floor(Math.random() * 4)) % 4;
-  const flip = (index + Math.floor(Math.random() * 2)) % 2 === 1;
+  const rot = (index * 3 + Math.floor(Math.random() * 4)) % 4, flip = (index + Math.floor(Math.random() * 2)) % 2 === 1;
   return {
-    id: `gen_${index}`,
-    title: `${base.title} #${index + 1}`,
-    rank: base.rank,
-    prompt: base.prompt,
-    hint: 'Find the vital point (symmetry rotated)!',
+    id: `gen_${index}`, title: `${base.title} #${index + 1}`, rank: base.rank,
+    prompt: base.prompt, hint: 'Find the vital point (rotated orientation)!',
     black: base.black.map(c => transformCoord(c, rot, flip)),
     white: base.white.map(c => transformCoord(c, rot, flip)),
     solutions: base.solutions.map(s => transformSol(s, rot, flip))
@@ -2082,13 +2073,10 @@ function generateProceduralPuzzle(index) {
 }
 
 let puzzleBank = [...CURATED_PUZZLES], currentPuzzleIdx = 0, pzGame = new GoGame(9, 6.5), pzBranch = [], pzHover = -1, pzSolvedState = false;
-
 function loadPuzzle(idx) {
   while (idx >= puzzleBank.length) puzzleBank.push(generateProceduralPuzzle(puzzleBank.length));
-  currentPuzzleIdx = idx; const p = puzzleBank[idx];
-  pzGame = new GoGame(9, 6.5);
-  p.black.forEach(([x,y]) => pzGame.board[y * 9 + x] = 1);
-  p.white.forEach(([x,y]) => pzGame.board[y * 9 + x] = 2);
+  currentPuzzleIdx = idx; const p = puzzleBank[idx]; pzGame = new GoGame(9, 6.5);
+  p.black.forEach(([x,y]) => pzGame.board[y * 9 + x] = 1); p.white.forEach(([x,y]) => pzGame.board[y * 9 + x] = 2);
   pzGame.turn = 1; pzBranch = p.solutions; pzSolvedState = false;
   document.getElementById('pz-title').textContent = `${idx + 1}. ${p.title}`;
   document.getElementById('pz-rank').textContent = p.rank;
@@ -2108,8 +2096,7 @@ function renderPuzzleMap() {
     const node = document.createElement('div');
     node.className = 'map-node' + (solved ? ' solved' : '') + (i === currentPuzzleIdx ? ' current' : '');
     node.innerHTML = `<span>${i + 1}</span><small>${solved ? '✓' : p.rank}</small>`;
-    node.onclick = () => loadPuzzle(i);
-    map.appendChild(node);
+    node.onclick = () => loadPuzzle(i); map.appendChild(node);
   }
 }
 function resetPuzzle() { loadPuzzle(currentPuzzleIdx); }
@@ -2135,13 +2122,12 @@ pzCanvas.addEventListener('click', (e) => {
     playSound('error'); profile.streak = 0; saveProfile(); pzSolvedState = true;
     document.getElementById('pz-coach-card').className = 'coach-card wrong-glow';
     document.getElementById('pz-cat-art').innerHTML = senseiCatSVG('shock');
-    document.getElementById('pz-feedback').innerHTML = `<span style="color:var(--red); font-weight:900;">✗ Wrong Move!</span> Opponent escapes. Tap <strong>Retry</strong>!`;
+    document.getElementById('pz-feedback').innerHTML = `<span style="color:var(--red); font-weight:900;">✗ Wrong Move!</span> Tap <strong>Retry</strong>!`;
     return;
   }
   if (match.reply) {
     setTimeout(() => {
-      const rIdx = match.reply[1] * 9 + match.reply[0];
-      const rRes = pzGame.play(rIdx, pzGame.turn);
+      const rIdx = match.reply[1] * 9 + match.reply[0], rRes = pzGame.play(rIdx, pzGame.turn);
       playSound(rRes.captured?.length ? 'capture' : 'stone'); pzBranch = match.next || [];
       document.getElementById('pz-feedback').innerHTML = `Good move! Finish the sequence.`; triggerStoneDrop('trainer-canvas', rIdx);
     }, 320);
@@ -2181,9 +2167,7 @@ function loadLesson(idx) {
 function renderLessonList() {
   const el = document.getElementById('ln-list'); el.innerHTML = '';
   LESSONS.forEach((l, i) => {
-    const d = document.createElement('div');
-    d.className = 'bot-card' + (i === lnIdx ? ' selected' : '');
-    d.style.justifyContent = 'space-between';
+    const d = document.createElement('div'); d.className = 'bot-card' + (i === lnIdx ? ' selected' : ''); d.style.justifyContent = 'space-between';
     d.innerHTML = `<strong>${l.title}</strong><span style="color:var(--green); font-weight:900;">${i < lnIdx ? '✓' : 'Play'}</span>`;
     d.onclick = () => loadLesson(i); el.appendChild(d);
   });
@@ -2226,9 +2210,9 @@ document.getElementById('vision-canvas').addEventListener('click', (e) => {
   else playSound('error');
 });
 
-/* ================= STRICT & ACCURATE GAME REVIEW / ANALYSIS ================= */
+/* ================= GAME REVIEW / ANALYSIS (FAST SKIPPABLE FX + AUTO-PLAY + KEYBOARD) ================= */
 let anMainMoves = [], anSize = 9, anKomi = 6.5, anIdx = 0, anGame = new GoGame(9, 6.5), anEvals = [], anInVariation = false, anHover = -1;
-let anAnimRaf = null, anFx = null;
+let anAnimRaf = null, anFx = null, anAutoTimer = null, anAutoPlaying = false, cachedBestIdx = -1;
 
 function pillStyleForTag(tag) {
   if (!tag) return { sym: '', col: '', cls: '' };
@@ -2242,25 +2226,63 @@ function pillStyleForTag(tag) {
   return { sym: '✓', col: '#5a7d37', cls: 'rate-good' };
 }
 
+function isInterestingTag(tag) {
+  if (!tag) return false;
+  return tag.includes('!!') || tag.includes('! ') || tag.includes('?!') || tag.includes('?');
+}
+
+function stopAnalysisAutoPlay() {
+  anAutoPlaying = false;
+  clearTimeout(anAutoTimer);
+  const btn = document.getElementById('an-autoplay-btn');
+  if (btn) { btn.textContent = '▶ Auto'; btn.className = 'btn btn-green'; }
+}
+
+function toggleAnalysisAutoPlay() {
+  if (anAutoPlaying) { stopAnalysisAutoPlay(); return; }
+  if (!anEvals.length) runFullAnalysis();
+  if (anIdx >= anMainMoves.length) anJump(0, false);
+  anAutoPlaying = true;
+  const btn = document.getElementById('an-autoplay-btn');
+  btn.textContent = '⏸ Pause'; btn.className = 'btn btn-amber';
+  stepAutoPlay();
+}
+
+function stepAutoPlay() {
+  if (!anAutoPlaying) return;
+  if (anIdx >= anMainMoves.length) { stopAnalysisAutoPlay(); return; }
+  anJump(anIdx + 1, false);
+  const ev = anEvals[anIdx];
+  if (ev && isInterestingTag(ev.tag)) {
+    // Automatically STOP when hitting Brilliant, Great, Inaccuracy, Mistake, or Blunder!
+    stopAnalysisAutoPlay();
+    const lastM = anGame.moves.length ? anGame.moves[anGame.moves.length - 1].idx : -1;
+    triggerMoveAnimation(lastM, ev.tag);
+    return;
+  }
+  anAutoTimer = setTimeout(stepAutoPlay, 190);
+}
+
+// Fast Canvas-only animation (NEVER blocks taps/clicks/arrow keys!)
 function triggerMoveAnimation(idx, tag) {
   cancelAnimationFrame(anAnimRaf);
-  if (idx < 0 || !tag) { anFx = null; renderAnalysisBoard(); return; }
+  if (idx < 0 || !tag) { anFx = null; drawAnalysisCanvasOnly(); return; }
   const st = pillStyleForTag(tag);
   if (st.sym === '!!') playSound('brilliant');
   else if (st.sym === '??') playSound('error');
 
-  const particles = st.sym === '!!' ? Array.from({ length: 18 }, (_, i) => ({
-    ang: (Math.PI * 2 * i) / 18, dist: 1.4 + (i % 3) * 0.6, sz: 3.5 + (i % 2) * 2.5,
+  const particles = st.sym === '!!' ? Array.from({ length: 16 }, (_, i) => ({
+    ang: (Math.PI * 2 * i) / 16, dist: 1.4 + (i % 3) * 0.6, sz: 3.5 + (i % 2) * 2.5,
     col: i % 2 === 0 ? '#26c2a3' : '#fde047'
   })) : [];
 
-  const start = performance.now(), duration = st.sym === '!!' ? 1100 : 480;
+  const start = performance.now(), duration = st.sym === '!!' ? 900 : 380;
   function step(now) {
     const progress = Math.min(1, (now - start) / duration);
     anFx = { idx, symbol: st.sym, color: st.col, progress, particles };
-    renderAnalysisBoard();
+    drawAnalysisCanvasOnly();
     if (progress < 1) anAnimRaf = requestAnimationFrame(step);
-    else { anFx = null; renderAnalysisBoard(); }
+    else { anFx = null; drawAnalysisCanvasOnly(); }
   }
   anAnimRaf = requestAnimationFrame(step);
 }
@@ -2275,6 +2297,7 @@ function loadSampleProGame() {
 }
 function promptImportSGF() { const s = prompt('Paste SGF string:'); if (s) importSGFText(s); }
 function importSGFText(raw) {
+  stopAnalysisAutoPlay();
   const szM = raw.match(/SZ\[(\d+)\]/), kmM = raw.match(/KM\[([\d.]+)\]/);
   anSize = szM ? Math.min(19, Math.max(9, Number(szM[1]))) : 9; anKomi = kmM ? Number(kmM[1]) : 6.5;
   const re = /;([BW])\[([a-s]{0,2})\]/g, parsed = [], tmp = new GoGame(anSize, anKomi); let m;
@@ -2282,13 +2305,27 @@ function importSGFText(raw) {
   if (!parsed.length) { showToast('No valid SGF moves found.'); return; }
   anMainMoves = parsed; anEvals = []; anInVariation = false; anJump(0); runFullAnalysis();
 }
-function anJump(targetIdx) {
-  anInVariation = false; document.getElementById('variation-banner').style.display = 'none';
-  anIdx = Math.max(0, Math.min(anMainMoves.length, targetIdx)); anGame = new GoGame(anSize, anKomi);
-  for (let i = 0; i < anIdx; i++) { const mv = anMainMoves[i]; if (mv.idx < 0) anGame.pass(false); else anGame.play(mv.idx, mv.color, false); }
+
+function anJump(targetIdx, cancelAuto = true) {
+  if (cancelAuto) stopAnalysisAutoPlay();
+  cancelAnimationFrame(anAnimRaf); // Immediately cancel any running animation so taps never lag!
+  anFx = null;
+  anInVariation = false;
+  document.getElementById('variation-banner').style.display = 'none';
+  anIdx = Math.max(0, Math.min(anMainMoves.length, targetIdx));
+  anGame = new GoGame(anSize, anKomi);
+  for (let i = 0; i < anIdx; i++) {
+    const mv = anMainMoves[i];
+    if (mv.idx < 0) anGame.pass(false); else anGame.play(mv.idx, mv.color, false);
+  }
   const ev = anEvals[anIdx], lastM = anGame.moves.length ? anGame.moves[anGame.moves.length - 1].idx : -1;
-  if (ev?.tag) triggerMoveAnimation(lastM, ev.tag);
-  else { anFx = null; renderAnalysisBoard(); }
+  if (cancelAuto && ev?.tag) {
+    renderAnalysisBoard();
+    triggerMoveAnimation(lastM, ev.tag);
+  } else {
+    if (lastM >= 0) playSound('stone');
+    renderAnalysisBoard();
+  }
 }
 function exitVariation() { anJump(anIdx); }
 
@@ -2313,18 +2350,16 @@ function classifyGoMove(tmp, idx, color, prevEv, bestTop, secondTop) {
   const dropPct = Math.round(drop * 100);
 
   if (meta.filledEye) return { tag: '?? Blunder', comment: `Filled your own eye! ${bestLabel} was much stronger.`, cur, drop };
-  // Strict Brilliant rule: REAL sacrifice (snapback/throw-in) OR huge 4+ stone capture while turning game around!
   if ((meta.sacrifice && moverAfter >= 0.45) || (meta.captured >= 4 && gain >= 0.06)) {
-    return { tag: '!! Brilliant', comment: meta.sacrifice ? 'Brilliant sacrifice! You offered a stone to win back much more.' : `Brilliant! Captured ${meta.captured} stones and swung the game!`, cur, drop };
+    return { tag: '!! Brilliant', comment: meta.sacrifice ? 'Brilliant sacrifice! Offered a stone to capture much more.' : `Brilliant! Captured ${meta.captured} stones and swung the game!`, cur, drop };
   }
   if (isOpening && isBookPt && drop <= 0.035) {
     return { tag: 'Book', comment: `Standard opening move (${tmp.coordLabel(idx)}) balancing corner territory and influence.`, cur, drop };
   }
-  // Strict Great Move rule: ONLY move (10%+ winrate gap over 2nd best)
   if (bestTop && bestTop.idx === idx && gapToSecond >= 0.10) {
     return { tag: '! Great', comment: `Great Move! The only move that maintains your position here.`, cur, drop };
   }
-  if (bestTop && bestTop.idx === idx || drop <= 0.008) {
+  if ((bestTop && bestTop.idx === idx) || drop <= 0.008) {
     const why = meta.captured > 0 ? `Best move! Captures ${meta.captured} stone(s).` : (meta.putEnemyAtari > 0 ? `Best move! Threatens enemy stones with atari.` : `Best move! Optimal shape and territory.`);
     return { tag: '★ Best', comment: why, cur, drop };
   }
@@ -2341,6 +2376,7 @@ function classifyGoMove(tmp, idx, color, prevEv, bestTop, secondTop) {
 }
 
 function runFullAnalysis() {
+  stopAnalysisAutoPlay();
   if (!anMainMoves.length) { loadSampleProGame(); return; }
   const tmp = new GoGame(anSize, anKomi);
   const startEv = evaluatePosition(tmp);
@@ -2373,7 +2409,7 @@ function runFullAnalysis() {
     <div style="color:var(--green)">★ ${counts.best}</div><div style="color:var(--book)">Book ${counts.book}</div>
     <div>✓ ${counts.good}</div><div style="color:var(--amber)">?! ${counts.inacc}</div>
     <div style="color:var(--orange)">? ${counts.mist}</div><div style="color:var(--red)">?? ${counts.blund}</div>`;
-  drawWinrateChart(); anJump(anIdx);
+  drawWinrateChart(); anJump(anIdx, false);
 }
 
 function drawWinrateChart() {
@@ -2398,23 +2434,34 @@ document.getElementById('winrate-chart').addEventListener('click', (e) => {
   anJump(Math.round(((e.clientX - rect.left) / rect.width) * (anEvals.length - 1)));
 });
 
-function renderAnalysisBoard() {
-  const c = document.getElementById('analysis-canvas'), ev = evaluatePosition(anGame), bPct = Math.round(ev.blackWinProb * 100);
-  document.getElementById('an-eval-fill').style.height = `${bPct}%`;
-  document.getElementById('an-eval-lead').textContent = Math.abs(ev.lead) < 0.8 ? '0' : (ev.lead > 0 ? `B+${ev.lead.toFixed(0)}` : `W+${Math.abs(ev.lead).toFixed(0)}`);
-
+function drawAnalysisCanvasOnly() {
+  const c = document.getElementById('analysis-canvas');
   const showBest = document.getElementById('show-best-star').checked, showInf = document.getElementById('show-influence-map').checked;
-  const top1 = showBest ? getTopAICandidates(anGame, 1)[0] : null;
   const lastM = anGame.moves.length ? anGame.moves[anGame.moves.length - 1].idx : -1;
   const evalItem = !anInVariation && anEvals[anIdx] ? anEvals[anIdx] : null;
   const st = evalItem?.tag ? pillStyleForTag(evalItem.tag) : null;
   const staticBadge = (st && lastM >= 0) ? { idx: lastM, symbol: st.sym, color: st.col } : null;
+  const evInf = showInf ? evaluatePosition(anGame).influence : null;
 
   drawGoban(c, {
     size: anGame.size, board: anGame.board, lastMove: lastM, koPoint: anGame.koPoint,
-    hoverIdx: anHover, turn: anGame.turn, influenceMap: showInf ? ev.influence : null,
-    bestStarIdx: top1 ? top1.idx : -1, fxOverlay: anFx, staticBadge: anFx ? null : staticBadge
+    hoverIdx: anHover, turn: anGame.turn, influenceMap: evInf,
+    bestStarIdx: showBest ? cachedBestIdx : -1, fxOverlay: anFx, staticBadge: anFx ? null : staticBadge
   });
+}
+
+function renderAnalysisBoard() {
+  const ev = evaluatePosition(anGame), bPct = Math.round(ev.blackWinProb * 100);
+  document.getElementById('an-eval-fill').style.height = `${bPct}%`;
+  document.getElementById('an-eval-lead').textContent = Math.abs(ev.lead) < 0.8 ? '0' : (ev.lead > 0 ? `B+${ev.lead.toFixed(0)}` : `W+${Math.abs(ev.lead).toFixed(0)}`);
+
+  const top1 = getTopAICandidates(anGame, 1)[0];
+  cachedBestIdx = top1 ? top1.idx : -1;
+  drawAnalysisCanvasOnly();
+
+  const lastM = anGame.moves.length ? anGame.moves[anGame.moves.length - 1].idx : -1;
+  const evalItem = !anInVariation && anEvals[anIdx] ? anEvals[anIdx] : null;
+  const st = evalItem?.tag ? pillStyleForTag(evalItem.tag) : null;
 
   const coachCard = document.getElementById('an-coach-card');
   coachCard.className = 'coach-card' + (evalItem?.tag?.includes('!!') ? ' brill-glow' : (evalItem?.tag?.includes('??') ? ' wrong-glow' : ''));
@@ -2425,9 +2472,9 @@ function renderAnalysisBoard() {
   document.getElementById('an-move-summary').innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
       <strong>${anIdx > 0 ? `Move ${anIdx}: ${moveLabel}` : 'Opening'} ${badgeHtml}</strong>
-      <span style="font-size:0.84rem; color:var(--green)">${ev.lead >= 0 ? `B+${ev.lead.toFixed(1)}` : `W+${Math.abs(ev.lead).toFixed(1)}`}</span>
+      <span style="font-size:0.86rem; color:var(--green)">${ev.lead >= 0 ? `B+${ev.lead.toFixed(1)}` : `W+${Math.abs(ev.lead).toFixed(1)}`}</span>
     </div>
-    <div>${evalItem?.comment || 'Play on the board to explore a variation.'}</div>`;
+    <div>${evalItem?.comment || 'Use ← / → arrow keys or ▶ Auto to review moves.'}</div>`;
 
   const ml = document.getElementById('an-move-list'); ml.innerHTML = '';
   anMainMoves.forEach((m, i) => {
@@ -2437,22 +2484,44 @@ function renderAnalysisBoard() {
     chip.innerHTML = `<span>${i + 1}. ${m.color === 1 ? '●' : '○'} ${anGame.coordLabel(m.idx)}</span>${p ? `<span class="rate-pill ${p.cls}">${p.sym}</span>` : ''}`;
     chip.onclick = () => anJump(i + 1); ml.appendChild(chip);
   });
+  const activeChip = ml.querySelector('.current');
+  if (activeChip) activeChip.scrollIntoView({ block: 'nearest' });
   drawWinrateChart();
 }
 
 const anCanvas = document.getElementById('analysis-canvas');
-anCanvas.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const idx = canvasToBoardIdx(anCanvas, e.clientX, e.clientY, anGame.size); if (idx !== anHover) { anHover = idx; renderAnalysisBoard(); } });
-anCanvas.addEventListener('pointerleave', () => { anHover = -1; renderAnalysisBoard(); });
+anCanvas.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const idx = canvasToBoardIdx(anCanvas, e.clientX, e.clientY, anGame.size); if (idx !== anHover) { anHover = idx; drawAnalysisCanvasOnly(); } });
+anCanvas.addEventListener('pointerleave', () => { anHover = -1; drawAnalysisCanvasOnly(); });
 anCanvas.addEventListener('click', (e) => {
   anHover = -1; const idx = canvasToBoardIdx(anCanvas, e.clientX, e.clientY, anGame.size); if (idx < 0) return;
+  stopAnalysisAutoPlay();
   const cands = getTopAICandidates(anGame, 2), prevEv = evaluatePosition(anGame);
   const res = classifyGoMove(anGame, idx, anGame.turn, { bWin: prevEv.blackWinProb }, cands[0], cands[1]);
   const playRes = anGame.play(idx, anGame.turn);
   if (playRes.ok) {
     anInVariation = true; document.getElementById('variation-banner').style.display = 'block';
     playSound(playRes.captured.length ? 'capture' : 'stone');
+    renderAnalysisBoard();
     document.getElementById('an-move-summary').innerHTML = `<strong>Variation ${anGame.coordLabel(idx)} <span class="rate-pill ${pillStyleForTag(res.tag).cls}">${res.tag}</span></strong><div style="margin-top:4px">${res.comment}</div>`;
     triggerMoveAnimation(idx, res.tag);
+  }
+});
+
+/* ================= GLOBAL KEYBOARD ARROWS (LAPTOP & IPAD KEYBOARD) ================= */
+document.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
+  const tab = getActiveTab();
+  if (tab === 'analysis') {
+    if (e.key === 'ArrowRight') { e.preventDefault(); anJump(anIdx + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); anJump(anIdx - 1); }
+    else if (e.key === 'ArrowUp' || e.key === 'Home') { e.preventDefault(); anJump(0); }
+    else if (e.key === 'ArrowDown' || e.key === 'End') { e.preventDefault(); anJump(anMainMoves.length); }
+    else if (e.key === ' ') { e.preventDefault(); toggleAnalysisAutoPlay(); }
+  } else if (tab === 'play') {
+    if (e.key === 'ArrowRight') { e.preventDefault(); navMove(viewMoveIdx + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); navMove(viewMoveIdx - 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); navMove(0); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); navMove(game.moves.length); }
   }
 });
 
@@ -2465,10 +2534,10 @@ function updateRatingConverter(val) {
 }
 function buildEquivalenceTable() {
   const anchors = [
-    { rank:'25k', gor:100, desc:'Beginner (~140 Elo)' }, { rank:'18k', gor:300, desc:'Novice (~325 Elo)' },
-    { rank:'12k', gor:920, desc:'Casual (~900 Elo)' }, { rank:'10k', gor:1100, desc:'Club (~1060 Elo)' },
-    { rank:'5k', gor:1600, desc:'Intermediate (~1520 Elo)' }, { rank:'1d', gor:2100, desc:'Expert (~1980 Elo)' },
-    { rank:'5d', gor:2500, desc:'Master (~2350 Elo)' }, { rank:'9p', gor:2900, desc:'World Pro (~2720+ Elo)' }
+    { rank:'25k', gor:100, desc:'Beginner (~142 Elo)' }, { rank:'18k', gor:300, desc:'Novice (~326 Elo)' },
+    { rank:'12k', gor:920, desc:'Casual (~896 Elo)' }, { rank:'10k', gor:1100, desc:'Club (~1062 Elo)' },
+    { rank:'5k', gor:1600, desc:'Intermediate (~1522 Elo)' }, { rank:'1d', gor:2100, desc:'Expert (~1982 Elo)' },
+    { rank:'5d', gor:2500, desc:'Master (~2350 Elo)' }, { rank:'9p', gor:2900, desc:'World Pro (~2718+ Elo)' }
   ];
   document.getElementById('equiv-table-body').innerHTML = anchors.map(a => `
     <tr><td><strong style="color:var(--green)">${a.rank}</strong></td><td>${a.gor}</td><td><strong style="color:var(--teal)">~${gorToChessElo(a.gor)}</strong></td><td style="color:var(--muted)">${a.desc}</td></tr>
