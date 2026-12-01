@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+
 const memStore = (globalThis.__kayaMemStore ??= new Map());
 let pgPool = globalThis.__kayaPgPool ?? null;
 
@@ -76,6 +78,23 @@ async function storeDelete(key) {
   memStore.delete(key);
 }
 
+async function listUsers(limit = 25) {
+  const pool = await getPool();
+  if (pool) {
+    const res = await pool.query(
+      `SELECT v FROM kaya_store WHERE k LIKE 'user:%' ORDER BY COALESCE((v->>'gor')::int, 920) DESC LIMIT $1`,
+      [limit]
+    );
+    return res.rows.map(r => sanitizeUser(r.v));
+  }
+  const users = [];
+  for (const [k, entry] of memStore.entries()) {
+    if (k.startsWith('user:')) users.push(sanitizeUser(entry.v));
+  }
+  users.sort((a, b) => (b.gor || 0) - (a.gor || 0));
+  return users.slice(0, limit);
+}
+
 function hashPassword(pw, salt = crypto.randomBytes(8).toString('hex')) {
   const hash = crypto.scryptSync(String(pw), salt, 32).toString('hex');
   return `${salt}:${hash}`;
@@ -92,6 +111,21 @@ function sanitizeUser(u) {
   if (!u) return null;
   const { passwordHash, ...pub } = u;
   return pub;
+}
+
+function getHandicapPoints(size, handicap) {
+  if (!handicap || handicap < 2) return [];
+  const pts = size === 9
+    ? [[6,2],[2,6],[6,6],[2,2],[4,4],[2,4],[6,4],[4,2],[4,6]]
+    : size === 13
+      ? [[9,3],[3,9],[9,9],[3,3],[6,6],[3,6],[9,6],[6,3],[6,9]]
+      : [[15,3],[3,15],[15,15],[3,3],[9,9],[3,9],[15,9],[9,3],[9,15]];
+  const map = {
+    2: [0,1], 3: [0,1,2], 4: [0,1,2,3], 5: [0,1,2,3,4],
+    6: [0,1,2,3,5,6], 7: [0,1,2,3,4,5,6], 8: [0,1,2,3,5,6,7,8], 9: [0,1,2,3,4,5,6,7,8]
+  };
+  const indices = map[Math.min(9, handicap)] || [];
+  return indices.map(i => pts[i][1] * size + pts[i][0]);
 }
 
 function neighbors(idx, size) {
@@ -234,19 +268,25 @@ function advanceClock(room) {
   return false;
 }
 
-function createRoomObject(roomId, size, minutes, byoSec, p1, p2, status = 'active') {
-  const randomize = Math.random() < 0.5;
+function createRoomObject(roomId, size, minutes, byoSec, p1, p2, status = 'active', handicap = 0, fixedOrder = false) {
+  const randomize = fixedOrder ? false : Math.random() < 0.5;
   const black = randomize ? p1 : p2;
   const white = randomize ? p2 : p1;
   const ms = minutes * 60 * 1000;
+  const hc = Number(handicap) || 0;
+  const board = new Array(size * size).fill(0);
+  if (hc >= 2) {
+    for (const pt of getHandicapPoints(size, hc)) board[pt] = 1;
+  }
 
   return {
     roomId,
     status,
     size,
-    komi: 6.5,
-    board: new Array(size * size).fill(0),
-    turn: 1,
+    handicap: hc,
+    komi: hc >= 2 ? 0.5 : 6.5,
+    board,
+    turn: hc >= 2 ? 2 : 1,
     captures: { 1: 0, 2: 0 },
     koPoint: -1,
     consecutivePasses: 0,
@@ -262,12 +302,15 @@ function createRoomObject(roomId, size, minutes, byoSec, p1, p2, status = 'activ
       1: { mainMs: ms, byoPeriods: 3, byoSec },
       2: { mainMs: ms, byoPeriods: 3, byoSec }
     },
+    minutes,
+    byoSec,
     chat: [],
     lastTick: Date.now(),
     version: 1,
     winner: null,
     resultReason: '',
-    ratingDelta: null
+    ratingDelta: null,
+    rematchRoomId: ''
   };
 }
 
@@ -288,6 +331,25 @@ export async function GET(request) {
         storage: process.env.DATABASE_URL ? 'postgres' : 'memory',
         googleClientId: process.env.GOOGLE_CLIENT_ID || ''
       });
+    }
+
+    if (action === 'leaderboard') {
+      const users = await listUsers(25);
+      return jsonResponse({ users });
+    }
+
+    if (action === 'friends') {
+      const uid = String(searchParams.get('uid') || '');
+      if (!uid) return jsonResponse({ friends: [] });
+      const me = await storeGet(`user:${uid}`);
+      const list = Array.isArray(me?.friends) ? me.friends : [];
+      const resolved = [];
+      for (const fName of list) {
+        const u = (await storeGet(`user:local:${fName}`)) || null;
+        if (u) resolved.push(sanitizeUser(u));
+        else resolved.push({ name: fName, gor: 920, country: '🇰🇬', wins: 0, losses: 0 });
+      }
+      return jsonResponse({ friends: resolved });
     }
 
     if (action === 'poll_match') {
@@ -329,7 +391,6 @@ export async function POST(request) {
     const body = await request.json();
     const { action } = body;
 
-    // --- Account & Google Sign-In ---
     if (action === 'auth_register') {
       const username = String(body.username || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 20);
       const password = String(body.password || '');
@@ -347,13 +408,14 @@ export async function POST(request) {
         email: '',
         avatarUrl: '',
         country: String(body.country || '🇰🇬').slice(0, 8),
-        bio: 'Go enthusiast on KayaGrid',
         gor: Number(body.gor) || 920,
         wins: Number(body.wins) || 0,
         losses: Number(body.losses) || 0,
         solvedIds: Array.isArray(body.solvedIds) ? body.solvedIds : [],
+        solvedCount: Number(body.solvedCount) || 0,
         streak: Number(body.streak) || 0,
-        history: Array.isArray(body.history) ? body.history.slice(0, 20) : [],
+        friends: [],
+        history: Array.isArray(body.history) ? body.history.slice(0, 15) : [],
         passwordHash: hashPassword(password),
         createdAt: Date.now()
       };
@@ -392,12 +454,13 @@ export async function POST(request) {
           email: info.email || '',
           avatarUrl: info.picture || '',
           country: '🇰🇬',
-          bio: 'Playing Go with Google Account',
           gor: 920,
           wins: 0,
           losses: 0,
           solvedIds: [],
+          solvedCount: 0,
           streak: 0,
+          friends: [],
           history: [],
           createdAt: Date.now()
         };
@@ -417,59 +480,31 @@ export async function POST(request) {
       if (!user) return jsonResponse({ error: 'Account not found' }, 404);
       user.name = String(body.name || user.name).trim().slice(0, 18);
       user.country = String(body.country || user.country).slice(0, 8);
-      user.bio = String(body.bio ?? user.bio).slice(0, 120);
       if (typeof body.gor === 'number') user.gor = Math.max(100, body.gor);
       if (typeof body.wins === 'number') user.wins = body.wins;
       if (typeof body.losses === 'number') user.losses = body.losses;
       if (Array.isArray(body.solvedIds)) user.solvedIds = body.solvedIds;
+      if (typeof body.solvedCount === 'number') user.solvedCount = body.solvedCount;
       if (typeof body.streak === 'number') user.streak = body.streak;
-      if (Array.isArray(body.history)) user.history = body.history.slice(0, 20);
+      if (Array.isArray(body.history)) user.history = body.history.slice(0, 15);
       await storeSet(key, user);
       return jsonResponse({ user: sanitizeUser(user) });
     }
 
-    // --- Matchmaking & Rooms ---
-    if (action === 'match') {
-      const { playerId, name, gor, size = 9, minutes = 5, byoSec = 20 } = body;
-      const qKey = `queue:${size}-${minutes}-${byoSec}`;
-      const waiting = await storeGet(qKey);
-
-      if (waiting && waiting.playerId !== playerId && Date.now() - waiting.ts < 35000) {
-        await storeDelete(qKey);
-        const roomId = 'M' + Math.random().toString(36).slice(2, 7).toUpperCase();
-        const room = createRoomObject(
-          roomId,
-          Number(size),
-          Number(minutes),
-          Number(byoSec),
-          { playerId: waiting.playerId, name: waiting.name, gor: waiting.gor },
-          { playerId, name: (name || 'Player').slice(0, 18), gor: Number(gor) || 1000 },
-          'active'
-        );
-        await storeSet(`room:${roomId}`, room);
-        await storeSet(`matched:${waiting.playerId}`, roomId);
-        return jsonResponse({ matched: true, room });
-      }
-
-      await storeSet(qKey, {
-        playerId,
-        name: (name || 'Player').slice(0, 18),
-        gor: Number(gor) || 1000,
-        ts: Date.now()
-      });
-      return jsonResponse({ matched: false });
-    }
-
-    if (action === 'cancel_match') {
-      const { playerId, size = 9, minutes = 5, byoSec = 20 } = body;
-      const qKey = `queue:${size}-${minutes}-${byoSec}`;
-      const waiting = await storeGet(qKey);
-      if (waiting && waiting.playerId === playerId) await storeDelete(qKey);
-      return jsonResponse({ ok: true });
+    if (action === 'friend_add') {
+      const uid = String(body.uid || '');
+      const friendName = String(body.friendUsername || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 20);
+      if (!uid || !friendName) return jsonResponse({ error: 'Sign in and enter a valid username.' }, 400);
+      const me = await storeGet(`user:${uid}`);
+      if (!me) return jsonResponse({ error: 'Sign in first.' }, 401);
+      me.friends = Array.isArray(me.friends) ? me.friends : [];
+      if (!me.friends.includes(friendName)) me.friends.push(friendName);
+      await storeSet(`user:${uid}`, me);
+      return jsonResponse({ friends: me.friends });
     }
 
     if (action === 'create') {
-      const { playerId, name, gor, size = 9, minutes = 10, byoSec = 20 } = body;
+      const { playerId, name, gor, size = 9, minutes = 10, byoSec = 20, handicap = 0 } = body;
       const roomId = Math.random().toString(36).slice(2, 8).toUpperCase();
       const room = createRoomObject(
         roomId,
@@ -478,7 +513,9 @@ export async function POST(request) {
         Number(byoSec),
         { playerId, name: (name || 'Host').slice(0, 18), gor: Number(gor) || 1000 },
         null,
-        'waiting'
+        'waiting',
+        Number(handicap) || 0,
+        true
       );
       await storeSet(`room:${roomId}`, room);
       return jsonResponse({ roomId, room });
@@ -496,7 +533,7 @@ export async function POST(request) {
 
       const host = { playerId: room.players[1].playerId, name: room.players[1].name, gor: room.players[1].gor };
       const guest = { playerId: body.playerId, name: (body.name || 'Guest').slice(0, 18), gor: Number(body.gor) || 1000 };
-      const randomize = Math.random() < 0.5;
+      const randomize = room.handicap >= 2 ? false : Math.random() < 0.5;
       room.players[1] = { ...(randomize ? host : guest), color: 1 };
       room.players[2] = { ...(randomize ? guest : host), color: 2 };
       room.status = 'active';
@@ -514,19 +551,31 @@ export async function POST(request) {
     const color = getPlayerColor(room, body.playerId);
     if (!color) return jsonResponse({ error: 'Not a player in this room' }, 403);
 
+    if (action === 'rematch') {
+      if (room.rematchRoomId) {
+        const existingRematch = await storeGet(`room:${room.rematchRoomId}`);
+        if (existingRematch) return jsonResponse({ room: existingRematch });
+      }
+      const newRoomId = Math.random().toString(36).slice(2, 8).toUpperCase();
+      const p1 = room.players[2];
+      const p2 = room.players[1];
+      const newRoom = createRoomObject(
+        newRoomId, room.size, room.minutes || 5, room.byoSec || 20, p1, p2, 'active', room.handicap || 0, true
+      );
+      await storeSet(`room:${newRoomId}`, newRoom);
+      room.rematchRoomId = newRoomId;
+      room.version++;
+      await storeSet(`room:${roomId}`, room);
+      return jsonResponse({ room: newRoom });
+    }
+
     advanceClock(room);
 
     if (action === 'move') {
-      if (room.phase !== 'play' || room.turn !== color) {
-        return jsonResponse({ error: 'Not your turn', room }, 400);
-      }
+      if (room.phase !== 'play' || room.turn !== color) return jsonResponse({ error: 'Not your turn', room }, 400);
       const idx = Number(body.idx);
-      if (idx < 0 || idx >= room.size * room.size || room.board[idx] !== 0) {
-        return jsonResponse({ error: 'Intersection occupied or out of bounds', room }, 400);
-      }
-      if (idx === room.koPoint) {
-        return jsonResponse({ error: 'Ko rule violation', room }, 400);
-      }
+      if (idx < 0 || idx >= room.size * room.size || room.board[idx] !== 0) return jsonResponse({ error: 'Occupied', room }, 400);
+      if (idx === room.koPoint) return jsonResponse({ error: 'Ko rule violation', room }, 400);
 
       const enemy = color === 1 ? 2 : 1;
       const test = [...room.board];
@@ -537,30 +586,20 @@ export async function POST(request) {
         if (test[n] === enemy) {
           const g = getGroup(test, room.size, n);
           if (g.liberties.length === 0) {
-            for (const s of g.stones) {
-              test[s] = 0;
-              captured.push(s);
-            }
+            for (const s of g.stones) { test[s] = 0; captured.push(s); }
           }
         }
       }
-
       const own = getGroup(test, room.size, idx);
-      if (own.liberties.length === 0) {
-        return jsonResponse({ error: 'Suicide is illegal in Japanese rules', room }, 400);
-      }
+      if (own.liberties.length === 0) return jsonResponse({ error: 'Suicide is illegal', room }, 400);
 
       room.board = test;
       room.captures[color] += captured.length;
-      room.koPoint = (captured.length === 1 && own.stones.length === 1 && own.liberties.length === 1)
-        ? captured[0]
-        : -1;
+      room.koPoint = (captured.length === 1 && own.stones.length === 1 && own.liberties.length === 1) ? captured[0] : -1;
       room.consecutivePasses = 0;
       room.turn = enemy;
       room.moves.push({ idx, color, captured });
-      if (room.clocks[color].mainMs <= 0) {
-        room.clocks[color].byoCurrentMs = room.clocks[color].byoSec * 1000;
-      }
+      if (room.clocks[color].mainMs <= 0) room.clocks[color].byoCurrentMs = room.clocks[color].byoSec * 1000;
       room.lastTick = Date.now();
       room.version++;
       await storeSet(`room:${roomId}`, room);
@@ -568,17 +607,12 @@ export async function POST(request) {
     }
 
     if (action === 'pass') {
-      if (room.phase !== 'play' || room.turn !== color) {
-        return jsonResponse({ error: 'Not your turn', room }, 400);
-      }
+      if (room.phase !== 'play' || room.turn !== color) return jsonResponse({ error: 'Not your turn', room }, 400);
       room.consecutivePasses++;
       room.koPoint = -1;
       room.moves.push({ idx: -1, color, captured: [] });
       room.turn = color === 1 ? 2 : 1;
-      if (room.consecutivePasses >= 2) {
-        room.phase = 'scoring';
-        room.scoringAccepted = { 1: false, 2: false };
-      }
+      if (room.consecutivePasses >= 2) { room.phase = 'scoring'; room.scoringAccepted = { 1: false, 2: false }; }
       room.lastTick = Date.now();
       room.version++;
       await storeSet(`room:${roomId}`, room);
@@ -592,10 +626,7 @@ export async function POST(request) {
       const g = getGroup(room.board, room.size, idx);
       const deadSet = new Set(room.deadStones || []);
       const markDead = !deadSet.has(idx);
-      for (const s of g.stones) {
-        if (markDead) deadSet.add(s);
-        else deadSet.delete(s);
-      }
+      for (const s of g.stones) { if (markDead) deadSet.add(s); else deadSet.delete(s); }
       room.deadStones = Array.from(deadSet);
       room.scoringAccepted = { 1: false, 2: false };
       room.version++;
@@ -609,9 +640,7 @@ export async function POST(request) {
       if (room.scoringAccepted[1] && room.scoringAccepted[2]) {
         const sc = computeJapaneseScore(room);
         finishRoom(room, sc.winner, `${sc.winner === 1 ? 'B' : 'W'}+${sc.margin.toFixed(1)}`);
-      } else {
-        room.version++;
-      }
+      } else room.version++;
       await storeSet(`room:${roomId}`, room);
       return jsonResponse({ room });
     }
