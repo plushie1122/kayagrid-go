@@ -14,7 +14,7 @@ async function getPool() {
   if (!process.env.DATABASE_URL) return null;
   if (!pgPool) {
     const { default: pg } = await import('pg');
-    pgPool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 8, idleTimeoutMillis: 30000 });
+    pgPool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 8, idleTimeoutMillis: 30000, connectionTimeoutMillis: 4000 });
     globalThis.__kayaPgPool = pgPool;
   }
   if (!globalThis.__kayaPgTableReady) {
@@ -37,12 +37,10 @@ async function storeGet(key) {
 }
 
 async function storeSet(key, value) {
-  const now = Date.now();
-  const pool = await getPool();
+  const now = Date.now(), pool = await getPool();
   if (pool) {
     await pgPool.query(
-      `INSERT INTO kaya_store (k, v, updated_at) VALUES ($1, $2::jsonb, $3)
-       ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, updated_at = EXCLUDED.updated_at`,
+      `INSERT INTO kaya_store (k, v, updated_at) VALUES ($1, $2::jsonb, $3) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, updated_at = EXCLUDED.updated_at`,
       [key, JSON.stringify(value), now]
     );
     return;
@@ -50,34 +48,23 @@ async function storeSet(key, value) {
   memStore.set(key, { v: value, updatedAt: now });
 }
 
-async function listUsers(limit = 25) {
+async function storeDelete(key) {
   const pool = await getPool();
-  if (pool) {
-    const res = await pool.query(`SELECT v FROM kaya_store WHERE k LIKE 'user:%' ORDER BY COALESCE((v->>'gor')::int, 920) DESC LIMIT $1`, [limit]);
-    return res.rows.map(r => sanitizeUser(r.v));
-  }
-  const users = [];
-  for (const [k, entry] of memStore.entries()) if (k.startsWith('user:')) users.push(sanitizeUser(entry.v));
-  return users.sort((a, b) => (b.gor || 0) - (a.gor || 0)).slice(0, limit);
+  if (pool) { await pgPool.query('DELETE FROM kaya_store WHERE k = $1', [key]); return; }
+  memStore.delete(key);
 }
 
-async function updateActiveIndex(room) {
-  const idx = (await storeGet('active_rooms_idx')) || [];
-  const filtered = idx.filter(r => r.roomId !== room.roomId && Date.now() - r.updatedAt < 45 * 60 * 1000);
-  if (room.phase !== 'finished') {
-    filtered.unshift({
-      roomId: room.roomId,
-      status: room.status,
-      size: room.size,
-      movesCount: room.moves.length,
-      p1: room.players[1]?.name || 'Host',
-      p2: room.players[2]?.name || 'Waiting...',
-      p1User: room.players[1]?.username || '',
-      p2User: room.players[2]?.username || '',
-      updatedAt: Date.now()
-    });
+async function listByPrefix(prefix, limit = 25, sortByGor = false) {
+  const pool = await getPool();
+  if (pool) {
+    const order = sortByGor ? `COALESCE((v->>'gor')::int, 920) DESC` : `updated_at DESC`;
+    const res = await pool.query(`SELECT v FROM kaya_store WHERE k LIKE $1 ORDER BY ${order} LIMIT $2`, [`${prefix}%`, limit]);
+    return res.rows.map(r => r.v);
   }
-  await storeSet('active_rooms_idx', filtered.slice(0, 25));
+  const items = [];
+  for (const [k, entry] of memStore.entries()) if (k.startsWith(prefix)) items.push({ v: entry.v, t: entry.updatedAt });
+  items.sort((a, b) => sortByGor ? ((b.v.gor || 0) - (a.v.gor || 0)) : (b.t - a.t));
+  return items.slice(0, limit).map(x => x.v);
 }
 
 function hashPassword(pw, salt = crypto.randomBytes(8).toString('hex')) {
@@ -86,7 +73,7 @@ function hashPassword(pw, salt = crypto.randomBytes(8).toString('hex')) {
 function verifyPassword(pw, stored) {
   const [salt, orig] = String(stored || '').split(':');
   if (!salt || !orig) return false;
-  return crypto.timingSafeEqual(crypto.scryptSync(String(pw), salt, 32), Buffer.from(orig, 'hex'));
+  return crypto.timingSafeEqual(Buffer.from(crypto.scryptSync(String(pw), salt, 32).toString('hex'), 'hex'), Buffer.from(orig, 'hex'));
 }
 function sanitizeUser(u) { if (!u) return null; const { passwordHash, ...pub } = u; return pub; }
 
@@ -95,7 +82,7 @@ function getHandicapPoints(size, handicap) {
   const pts = size === 9 ? [[6,2],[2,6],[6,6],[2,2],[4,4],[2,4],[6,4],[4,2],[4,6]]
     : size === 13 ? [[9,3],[3,9],[9,9],[3,3],[6,6],[3,6],[9,6],[6,3],[6,9]]
     : [[15,3],[3,15],[15,15],[3,3],[9,9],[3,9],[15,9],[9,3],[9,15]];
-  const map = { 2:[0,1],3:[0,1,2],4:[0,1,2,3],5:[0,1,2,3,4],6:[0,1,2,3,5,6],7:[0,1,2,3,4,5,6],8:[0,1,2,3,5,6,7,8],9:[0,1,2,3,4,5,6,7,8] };
+  const map = { 2:[0,1], 3:[0,1,2], 4:[0,1,2,3], 5:[0,1,2,3,4], 6:[0,1,2,3,5,6], 7:[0,1,2,3,4,5,6], 8:[0,1,2,3,5,6,7,8], 9:[0,1,2,3,4,5,6,7,8] };
   return (map[Math.min(9, handicap)] || []).map(i => pts[i][1] * size + pts[i][0]);
 }
 
@@ -147,8 +134,8 @@ function calcGoRDelta(rA, rB, scoreA) {
 function finishRoom(room, winner, reason) {
   if (room.phase === 'finished') return;
   room.phase = 'finished'; room.resultReason = reason; room.winner = winner;
-  const s1 = winner === 1 ? 1 : 0;
-  room.ratingDelta = { 1: calcGoRDelta(room.players[1].gor, room.players[2].gor, s1), 2: calcGoRDelta(room.players[2].gor, room.players[1].gor, 1 - s1) };
+  const p1 = room.players[1], p2 = room.players[2], s1 = winner === 1 ? 1 : 0;
+  if (p1 && p2) room.ratingDelta = { 1: calcGoRDelta(p1.gor, p2.gor, s1), 2: calcGoRDelta(p2.gor, p1.gor, 1 - s1) };
   room.version++;
 }
 
@@ -160,8 +147,14 @@ function advanceClock(room) {
     if (dt <= c.mainMs) c.mainMs -= dt;
     else { const ov = dt - c.mainMs; c.mainMs = 0; c.byoCurrentMs = c.byoSec * 1000 - ov; }
   } else c.byoCurrentMs = (c.byoCurrentMs ?? c.byoSec * 1000) - dt;
-  while (c.mainMs === 0 && c.byoCurrentMs <= 0 && c.byoPeriods > 0) { c.byoPeriods--; if (c.byoPeriods > 0) c.byoCurrentMs += c.byoSec * 1000; }
-  if (c.mainMs === 0 && c.byoPeriods <= 0) { const w = room.turn === 1 ? 2 : 1; finishRoom(room, w, `${w === 1 ? 'B' : 'W'}+Time`); return true; }
+  while (c.mainMs === 0 && c.byoCurrentMs <= 0 && c.byoPeriods > 0) {
+    c.byoPeriods--; if (c.byoPeriods > 0) c.byoCurrentMs += c.byoSec * 1000;
+  }
+  if (c.mainMs === 0 && c.byoPeriods <= 0) {
+    const winner = room.turn === 1 ? 2 : 1;
+    finishRoom(room, winner, `${winner === 1 ? 'B' : 'W'}+Time`);
+    return true;
+  }
   return false;
 }
 
@@ -171,12 +164,14 @@ function createRoomObject(roomId, size, minutes, byoSec, p1, p2, status = 'activ
   const ms = minutes * 60 * 1000, hc = Number(handicap) || 0, board = new Array(size * size).fill(0);
   if (hc >= 2) for (const pt of getHandicapPoints(size, hc)) board[pt] = 1;
   return {
-    roomId, status, size, handicap: hc, komi: hc >= 2 ? 0.5 : 6.5, board, turn: hc >= 2 ? 2 : 1,
-    captures: { 1: 0, 2: 0 }, koPoint: -1, consecutivePasses: 0, phase: status === 'waiting' ? 'waiting' : 'play',
-    moves: [], deadStones: [], scoringAccepted: { 1: false, 2: false },
+    roomId, status, size, handicap: hc, komi: hc >= 2 ? 0.5 : 6.5, board,
+    turn: hc >= 2 ? 2 : 1, captures: { 1: 0, 2: 0 }, koPoint: -1, consecutivePasses: 0,
+    phase: status === 'waiting' ? 'waiting' : 'play', moves: [], deadStones: [],
+    scoringAccepted: { 1: false, 2: false },
     players: { 1: { ...black, color: 1 }, 2: white ? { ...white, color: 2 } : null },
     clocks: { 1: { mainMs: ms, byoPeriods: 3, byoSec }, 2: { mainMs: ms, byoPeriods: 3, byoSec } },
-    minutes, byoSec, chat: [], lastTick: Date.now(), version: 1, winner: null, resultReason: '', ratingDelta: null, rematchRoomId: ''
+    minutes, byoSec, chat: [], lastTick: Date.now(), version: 1,
+    winner: null, resultReason: '', ratingDelta: null, rematchRoomId: ''
   };
 }
 
@@ -192,54 +187,52 @@ export async function GET(request) {
     const action = searchParams.get('action') || 'health';
 
     if (action === 'health') {
-      return jsonResponse({ ok: true, storage: process.env.DATABASE_URL ? 'postgres' : 'memory', googleClientId: process.env.GOOGLE_CLIENT_ID || '' });
-    }
-
-    if (action === 'active_games') {
-      const idx = (await storeGet('active_rooms_idx')) || [];
-      return jsonResponse({ games: idx.filter(r => Date.now() - r.updatedAt < 35 * 60 * 1000) });
+      return jsonResponse({ ok: true, storage: process.env.DATABASE_URL ? 'postgres' : 'memory', googleClientId: process.env.GOOGLE_CLIENT_ID || '', katago: Boolean(process.env.KATAGO_API_URL) });
     }
 
     if (action === 'leaderboard') {
-      const [users, idx] = await Promise.all([listUsers(25), storeGet('active_rooms_idx')]);
-      return jsonResponse({ users, activeGames: (idx || []).filter(r => Date.now() - r.updatedAt < 35 * 60 * 1000) });
+      const users = (await listByPrefix('user:', 25, true)).map(sanitizeUser);
+      return jsonResponse({ users });
+    }
+
+    if (action === 'live_games') {
+      const rooms = await listByPrefix('room:', 25, false);
+      const active = rooms
+        .filter(r => r && r.status === 'active' && r.phase !== 'finished' && (Date.now() - r.lastTick < 30 * 60 * 1000))
+        .map(r => ({
+          roomId: r.roomId, size: r.size, handicap: r.handicap || 0, movesCount: (r.moves || []).length,
+          p1: r.players[1]?.name || 'Black', p1Rank: r.players[1]?.gor || 920,
+          p2: r.players[2]?.name || 'White', p2Rank: r.players[2]?.gor || 920
+        }));
+      return jsonResponse({ games: active });
     }
 
     if (action === 'friends') {
       const uid = String(searchParams.get('uid') || '');
       if (!uid) return jsonResponse({ friends: [] });
-      const [me, idx] = await Promise.all([storeGet(`user:${uid}`), storeGet('active_rooms_idx')]);
-      const activeList = idx || [];
+      const me = await storeGet(`user:${uid}`);
       const list = Array.isArray(me?.friends) ? me.friends : [];
+      const activeRooms = await listByPrefix('room:', 25, false);
       const resolved = [];
       for (const fName of list) {
         const u = await storeGet(`user:local:${fName}`);
-        const live = activeList.find(g => g.p1User === fName || g.p2User === fName || (u && (g.p1 === u.name || g.p2 === u.name)));
+        const displayName = u?.name || fName;
+        const live = activeRooms.find(r => r.status === 'active' && r.phase !== 'finished' && (r.players[1]?.name?.toLowerCase() === displayName.toLowerCase() || r.players[2]?.name?.toLowerCase() === displayName.toLowerCase()));
         resolved.push({
-          username: fName,
-          name: u?.name || fName,
-          gor: u?.gor || 920,
-          country: u?.country || '🇰🇬',
-          wins: u?.wins || 0,
-          losses: u?.losses || 0,
+          username: fName, name: displayName, gor: u?.gor || 920, country: u?.country || '🇰🇬',
+          wins: u?.wins || 0, losses: u?.losses || 0, history: (u?.history || []).slice(0, 3),
           liveRoomId: live?.roomId || ''
         });
       }
       return jsonResponse({ friends: resolved });
     }
 
-    if (action === 'poll_challenges') {
-      const uname = String(searchParams.get('username') || '').trim().toLowerCase();
-      const pid = String(searchParams.get('playerId') || '');
-      const incoming = uname ? await storeGet(`ch_in:${uname}`) : null;
-      const acceptedRoomId = pid ? await storeGet(`ch_go:${pid}`) : null;
-      let acceptedRoom = null;
-      if (acceptedRoomId) {
-        acceptedRoom = await storeGet(`room:${acceptedRoomId}`);
-        await storeSet(`ch_go:${pid}`, null);
-      }
-      const validIncoming = (incoming && Date.now() - incoming.ts < 5 * 60 * 1000) ? incoming : null;
-      return jsonResponse({ incoming: validIncoming, acceptedRoom });
+    if (action === 'inbox') {
+      const username = String(searchParams.get('username') || '').toLowerCase();
+      if (!username) return jsonResponse({ challenge: null });
+      const ch = await storeGet(`challenge:${username}`);
+      if (ch && Date.now() - ch.ts < 5 * 60 * 1000) return jsonResponse({ challenge: ch });
+      return jsonResponse({ challenge: null });
     }
 
     if (action === 'state') {
@@ -248,7 +241,7 @@ export async function GET(request) {
       const room = await storeGet(`room:${roomId}`);
       if (!room) return jsonResponse({ error: 'Room not found' }, 404);
       const timedOut = advanceClock(room);
-      if (timedOut) { await storeSet(`room:${roomId}`, room); await updateActiveIndex(room); return jsonResponse({ room }); }
+      if (timedOut) { await storeSet(`room:${roomId}`, room); return jsonResponse({ room }); }
       if (since > 0 && room.version === since) return jsonResponse({ unchanged: true, clocks: room.clocks, phase: room.phase, status: room.status });
       return jsonResponse({ room });
     }
@@ -267,7 +260,7 @@ export async function POST(request) {
     if (action === 'auth_register') {
       const username = String(body.username || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 20);
       const password = String(body.password || '');
-      if (username.length < 3 || password.length < 4) return jsonResponse({ error: 'Username (3+) and password (4+) required.' }, 400);
+      if (username.length < 3 || password.length < 4) return jsonResponse({ error: 'Username (3+ chars) and password (4+ chars) required.' }, 400);
       if (await storeGet(`user:local:${username}`)) return jsonResponse({ error: 'Username already taken.' }, 409);
       const user = {
         uid: `local:${username}`, provider: 'local', name: String(body.displayName || username).trim().slice(0, 18),
@@ -284,14 +277,15 @@ export async function POST(request) {
     if (action === 'auth_login') {
       const username = String(body.username || '').trim().toLowerCase();
       const user = await storeGet(`user:local:${username}`);
-      if (!user || !verifyPassword(body.password, user.passwordHash)) return jsonResponse({ error: 'Invalid credentials.' }, 401);
+      if (!user || !verifyPassword(body.password || '', user.passwordHash)) return jsonResponse({ error: 'Invalid username or password.' }, 401);
       return jsonResponse({ user: sanitizeUser(user) });
     }
 
     if (action === 'auth_google') {
       const credential = String(body.credential || '');
+      if (!credential) return jsonResponse({ error: 'Missing Google credential' }, 400);
       const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
-      if (!verifyRes.ok) return jsonResponse({ error: 'Google verification failed' }, 401);
+      if (!verifyRes.ok) return jsonResponse({ error: 'Google token verification failed' }, 401);
       const info = await verifyRes.json();
       if (process.env.GOOGLE_CLIENT_ID && info.aud !== process.env.GOOGLE_CLIENT_ID) return jsonResponse({ error: 'Client ID mismatch' }, 401);
       const key = `user:google:${info.sub}`;
@@ -326,7 +320,8 @@ export async function POST(request) {
     }
 
     if (action === 'friend_add') {
-      const uid = String(body.uid || ''), friendName = String(body.friendUsername || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 20);
+      const uid = String(body.uid || '');
+      const friendName = String(body.friendUsername || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 20);
       if (!uid || !friendName) return jsonResponse({ error: 'Sign in and enter username.' }, 400);
       const me = await storeGet(`user:${uid}`);
       if (!me) return jsonResponse({ error: 'Sign in first.' }, 401);
@@ -336,54 +331,43 @@ export async function POST(request) {
       return jsonResponse({ friends: me.friends });
     }
 
-    if (action === 'send_challenge') {
-      const target = String(body.targetUsername || '').trim().toLowerCase();
-      if (!target) return jsonResponse({ error: 'Target username required.' }, 400);
-      const ch = {
-        id: 'ch_' + Math.random().toString(36).slice(2, 8),
-        fromPid: body.playerId,
-        fromName: String(body.name || 'Player').slice(0, 18),
-        fromUsername: String(body.username || '').toLowerCase(),
-        fromGor: Number(body.gor) || 920,
-        size: Number(body.size) || 9,
-        minutes: Number(body.minutes) || 5,
-        byoSec: Number(body.byoSec) || 20,
-        handicap: Number(body.handicap) || 0,
-        ts: Date.now()
-      };
-      await storeSet(`ch_in:${target}`, ch);
-      return jsonResponse({ ok: true, challengeId: ch.id });
-    }
-
-    if (action === 'respond_challenge') {
-      const uname = String(body.username || '').trim().toLowerCase();
-      const ch = uname ? await storeGet(`ch_in:${uname}`) : null;
-      if (uname) await storeSet(`ch_in:${uname}`, null);
-      if (!body.accept || !ch) return jsonResponse({ ok: true });
-
+    if (action === 'challenge_send') {
+      const toUser = String(body.toUsername || '').trim().toLowerCase();
+      if (!toUser) return jsonResponse({ error: 'Missing target username' }, 400);
       const roomId = Math.random().toString(36).slice(2, 8).toUpperCase();
       const room = createRoomObject(
-        roomId, ch.size, ch.minutes, ch.byoSec,
-        { playerId: ch.fromPid, name: ch.fromName, username: ch.fromUsername, gor: ch.fromGor },
-        { playerId: body.playerId, name: String(body.name || 'Player').slice(0, 18), username: uname, gor: Number(body.gor) || 920 },
-        'active', ch.handicap, false
+        roomId, Number(body.size || 9), Number(body.minutes || 5), Number(body.byoSec || 20),
+        { playerId: body.playerId, name: (body.name || 'Challenger').slice(0, 18), gor: Number(body.gor) || 920 },
+        null, 'waiting', Number(body.handicap || 0), true
       );
       await storeSet(`room:${roomId}`, room);
-      await updateActiveIndex(room);
-      await storeSet(`ch_go:${ch.fromPid}`, roomId);
-      return jsonResponse({ room });
+      await storeSet(`challenge:${toUser}`, {
+        roomId, fromName: room.players[1].name, fromGor: room.players[1].gor,
+        size: room.size, handicap: room.handicap, ts: Date.now()
+      });
+      return jsonResponse({ roomId, room });
+    }
+
+    if (action === 'challenge_decline') {
+      const username = String(body.username || '').toLowerCase();
+      if (username) await storeDelete(`challenge:${username}`);
+      return jsonResponse({ ok: true });
+    }
+
+    if (action === 'ai_eval') {
+      if (!process.env.KATAGO_API_URL) return jsonResponse({ available: false });
+      const r = await fetch(process.env.KATAGO_API_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      return jsonResponse(await r.json(), r.status);
     }
 
     if (action === 'create') {
-      const { playerId, name, username = '', gor, size = 9, minutes = 10, byoSec = 20, handicap = 0 } = body;
       const roomId = Math.random().toString(36).slice(2, 8).toUpperCase();
       const room = createRoomObject(
-        roomId, Number(size), Number(minutes), Number(byoSec),
-        { playerId, name: (name || 'Host').slice(0, 18), username: String(username).toLowerCase(), gor: Number(gor) || 1000 },
-        null, 'waiting', Number(handicap) || 0, true
+        roomId, Number(body.size || 9), Number(body.minutes || 10), Number(body.byoSec || 20),
+        { playerId: body.playerId, name: (body.name || 'Host').slice(0, 18), gor: Number(body.gor) || 1000 },
+        null, 'waiting', Number(body.handicap || 0), true
       );
       await storeSet(`room:${roomId}`, room);
-      await updateActiveIndex(room);
       return jsonResponse({ roomId, room });
     }
 
@@ -396,14 +380,13 @@ export async function POST(request) {
         return jsonResponse({ error: 'Room already started' }, 400);
       }
       if (room.players[1].playerId === body.playerId) return jsonResponse({ room });
-      const host = room.players[1];
-      const guest = { playerId: body.playerId, name: (body.name || 'Guest').slice(0, 18), username: String(body.username || '').toLowerCase(), gor: Number(body.gor) || 1000 };
+      const host = { playerId: room.players[1].playerId, name: room.players[1].name, gor: room.players[1].gor };
+      const guest = { playerId: body.playerId, name: (body.name || 'Guest').slice(0, 18), gor: Number(body.gor) || 1000 };
       const randomize = room.handicap >= 2 ? false : Math.random() < 0.5;
       room.players[1] = { ...(randomize ? host : guest), color: 1 };
       room.players[2] = { ...(randomize ? guest : host), color: 2 };
       room.status = 'active'; room.phase = 'play'; room.lastTick = Date.now(); room.version++;
       await storeSet(`room:${roomId}`, room);
-      await updateActiveIndex(room);
       return jsonResponse({ room });
     }
 
@@ -415,13 +398,12 @@ export async function POST(request) {
 
     if (action === 'rematch') {
       if (room.rematchRoomId) {
-        const ex = await storeGet(`room:${room.rematchRoomId}`);
-        if (ex) return jsonResponse({ room: ex });
+        const existing = await storeGet(`room:${room.rematchRoomId}`);
+        if (existing) return jsonResponse({ room: existing });
       }
       const newRoomId = Math.random().toString(36).slice(2, 8).toUpperCase();
       const newRoom = createRoomObject(newRoomId, room.size, room.minutes || 5, room.byoSec || 20, room.players[2], room.players[1], 'active', room.handicap || 0, true);
       await storeSet(`room:${newRoomId}`, newRoom);
-      await updateActiveIndex(newRoom);
       room.rematchRoomId = newRoomId; room.version++;
       await storeSet(`room:${roomId}`, room);
       return jsonResponse({ room: newRoom });
@@ -447,7 +429,6 @@ export async function POST(request) {
       if (room.clocks[color].mainMs <= 0) room.clocks[color].byoCurrentMs = room.clocks[color].byoSec * 1000;
       room.lastTick = Date.now(); room.version++;
       await storeSet(`room:${roomId}`, room);
-      await updateActiveIndex(room);
       return jsonResponse({ room });
     }
 
@@ -477,7 +458,6 @@ export async function POST(request) {
       if (room.scoringAccepted[1] && room.scoringAccepted[2]) {
         const sc = computeJapaneseScore(room);
         finishRoom(room, sc.winner, `${sc.winner === 1 ? 'B' : 'W'}+${sc.margin.toFixed(1)}`);
-        await updateActiveIndex(room);
       } else room.version++;
       await storeSet(`room:${roomId}`, room);
       return jsonResponse({ room });
@@ -485,22 +465,16 @@ export async function POST(request) {
 
     if (action === 'resign') {
       if (room.phase !== 'finished') {
-        const w = color === 1 ? 2 : 1;
-        finishRoom(room, w, `${w === 1 ? 'B' : 'W'}+Resign`);
+        const winner = color === 1 ? 2 : 1;
+        finishRoom(room, winner, `${winner === 1 ? 'B' : 'W'}+Resign`);
         await storeSet(`room:${roomId}`, room);
-        await updateActiveIndex(room);
       }
       return jsonResponse({ room });
     }
 
     if (action === 'chat') {
       const text = String(body.text || '').trim().slice(0, 180);
-      if (text) {
-        room.chat.push({ sender: room.players[color].name, text });
-        if (room.chat.length > 40) room.chat.shift();
-        room.version++;
-        await storeSet(`room:${roomId}`, room);
-      }
+      if (text) { room.chat.push({ sender: room.players[color].name, text }); if (room.chat.length > 40) room.chat.shift(); room.version++; await storeSet(`room:${roomId}`, room); }
       return jsonResponse({ room });
     }
 
