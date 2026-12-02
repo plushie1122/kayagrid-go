@@ -37,7 +37,8 @@ async function storeGet(key) {
 }
 
 async function storeSet(key, value) {
-  const now = Date.now(), pool = await getPool();
+  const now = Date.now();
+  const pool = await getPool();
   if (pool) {
     await pgPool.query(
       `INSERT INTO kaya_store (k, v, updated_at) VALUES ($1, $2::jsonb, $3)
@@ -55,19 +56,17 @@ async function storeDelete(key) {
   memStore.delete(key);
 }
 
-async function listByPrefix(prefix, limit = 30) {
+async function listByPrefix(prefix, limit = 25, orderByGor = false) {
   const pool = await getPool();
   if (pool) {
-    const order = prefix === 'user:' ? `ORDER BY COALESCE((v->>'gor')::int, 920) DESC` : `ORDER BY updated_at DESC`;
-    const res = await pool.query(`SELECT k, v, updated_at FROM kaya_store WHERE k LIKE $1 ${order} LIMIT $2`, [prefix + '%', limit]);
-    return res.rows;
+    const order = orderByGor ? `ORDER BY COALESCE((v->>'gor')::int, 920) DESC` : `ORDER BY updated_at DESC`;
+    const res = await pool.query(`SELECT v FROM kaya_store WHERE k LIKE $1 ${order} LIMIT $2`, [`${prefix}%`, limit]);
+    return res.rows.map(r => r.v);
   }
-  const rows = [];
-  for (const [k, entry] of memStore.entries()) {
-    if (k.startsWith(prefix)) rows.push({ k, v: entry.v, updated_at: entry.updatedAt });
-  }
-  rows.sort((a, b) => prefix === 'user:' ? ((b.v.gor || 0) - (a.v.gor || 0)) : (b.updated_at - a.updated_at));
-  return rows.slice(0, limit);
+  const items = [];
+  for (const [k, entry] of memStore.entries()) if (k.startsWith(prefix)) items.push({ v: entry.v, ts: entry.updatedAt });
+  items.sort((a, b) => orderByGor ? ((b.v.gor || 0) - (a.v.gor || 0)) : (b.ts - a.ts));
+  return items.slice(0, limit).map(i => i.v);
 }
 
 function hashPassword(pw, salt = crypto.randomBytes(8).toString('hex')) {
@@ -76,7 +75,8 @@ function hashPassword(pw, salt = crypto.randomBytes(8).toString('hex')) {
 function verifyPassword(pw, stored) {
   const [salt, orig] = String(stored || '').split(':');
   if (!salt || !orig) return false;
-  return crypto.timingSafeEqual(Buffer.from(crypto.scryptSync(String(pw), salt, 32).toString('hex'), 'hex'), Buffer.from(orig, 'hex'));
+  const hash = crypto.scryptSync(String(pw), salt, 32).toString('hex');
+  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(orig, 'hex'));
 }
 function sanitizeUser(u) { if (!u) return null; const { passwordHash, ...pub } = u; return pub; }
 
@@ -95,6 +95,7 @@ function neighbors(idx, size) {
   if (y > 0) res.push(idx - size); if (y < size - 1) res.push(idx + size);
   return res;
 }
+
 function getGroup(board, size, idx) {
   const color = board[idx]; if (!color) return { stones: [], liberties: [] };
   const visited = new Set([idx]), libSet = new Set(), queue = [idx], stones = [];
@@ -107,13 +108,14 @@ function getGroup(board, size, idx) {
   }
   return { stones, liberties: Array.from(libSet) };
 }
+
 function computeJapaneseScore(room) {
   const clean = [...room.board], deadSet = new Set(room.deadStones || []);
   let deadB = 0, deadW = 0;
   for (const s of deadSet) { if (clean[s] === 1) deadB++; if (clean[s] === 2) deadW++; clean[s] = 0; }
   const visited = new Set(); let terrB = 0, terrW = 0;
   for (let i = 0; i < clean.length; i++) if (clean[i] === 0 && !visited.has(i)) {
-    const q = [i], region = []; visited.add(i); let tb = false, tw = false;
+    const q = [i], region = []; visited[i] = 1; let tb = false, tw = false;
     while (q.length) {
       const c = q.pop(); region.push(c);
       for (const n of neighbors(c, room.size)) {
@@ -126,10 +128,12 @@ function computeJapaneseScore(room) {
   const blackTotal = terrB + room.captures[1] + deadW, whiteTotal = terrW + room.captures[2] + deadB + room.komi;
   return { terrB, terrW, blackTotal, whiteTotal, winner: blackTotal > whiteTotal ? 1 : 2, margin: Math.abs(blackTotal - whiteTotal) };
 }
+
 function calcGoRDelta(rA, rB, scoreA) {
   const k = rA < 1200 ? 45 : rA < 2000 ? 32 : 20;
   return Math.round(k * (scoreA - 1 / (1 + Math.pow(10, (rB - rA) / 400))));
 }
+
 function finishRoom(room, winner, reason) {
   if (room.phase === 'finished') return;
   room.phase = 'finished'; room.resultReason = reason; room.winner = winner;
@@ -137,32 +141,57 @@ function finishRoom(room, winner, reason) {
   room.ratingDelta = { 1: calcGoRDelta(p1.gor, p2.gor, s1), 2: calcGoRDelta(p2.gor, p1.gor, 1 - s1) };
   room.version++;
 }
+
 function advanceClock(room) {
   if (room.phase !== 'play') { room.lastTick = Date.now(); return false; }
   const now = Date.now(), dt = Math.max(0, now - room.lastTick); room.lastTick = now;
   const c = room.clocks[room.turn]; if (!c) return false;
+  const isFischer = (room.clockType || 'byoyomi') === 'fischer';
+
+  if (isFischer) {
+    c.mainMs = Math.max(0, c.mainMs - dt);
+    if (c.mainMs <= 0) { const w = room.turn === 1 ? 2 : 1; finishRoom(room, w, `${w === 1 ? 'B' : 'W'}+Time`); return true; }
+    return false;
+  }
+
   if (c.mainMs > 0) {
     if (dt <= c.mainMs) c.mainMs -= dt;
-    else { c.byoCurrentMs = c.byoSec * 1000 - (dt - c.mainMs); c.mainMs = 0; }
+    else { const ov = dt - c.mainMs; c.mainMs = 0; c.byoCurrentMs = c.byoSec * 1000 - ov; }
   } else c.byoCurrentMs = (c.byoCurrentMs ?? c.byoSec * 1000) - dt;
   while (c.mainMs === 0 && c.byoCurrentMs <= 0 && c.byoPeriods > 0) { c.byoPeriods--; if (c.byoPeriods > 0) c.byoCurrentMs += c.byoSec * 1000; }
   if (c.mainMs === 0 && c.byoPeriods <= 0) { const w = room.turn === 1 ? 2 : 1; finishRoom(room, w, `${w === 1 ? 'B' : 'W'}+Time`); return true; }
   return false;
 }
-function createRoomObject(roomId, size, minutes, byoSec, p1, p2, status = 'active', handicap = 0, fixedOrder = false) {
+
+function applyClockOnTurnEnd(room, color) {
+  const c = room.clocks[color]; if (!c) return;
+  if ((room.clockType || 'byoyomi') === 'fischer') {
+    c.mainMs += (c.incSec || 5) * 1000;
+  } else if (c.mainMs <= 0) {
+    c.byoCurrentMs = (c.byoSec || 30) * 1000;
+  }
+}
+
+function createRoomObject(roomId, size, clockType, minutes, byoSec, incSec, p1, p2, status = 'active', handicap = 0, fixedOrder = false) {
   const randomize = fixedOrder ? false : Math.random() < 0.5;
   const black = randomize ? p1 : p2, white = randomize ? p2 : p1, ms = minutes * 60 * 1000, hc = Number(handicap) || 0;
   const board = new Array(size * size).fill(0);
   if (hc >= 2) for (const pt of getHandicapPoints(size, hc)) board[pt] = 1;
+  const ct = clockType === 'fischer' ? 'fischer' : 'byoyomi';
   return {
     roomId, status, size, handicap: hc, komi: hc >= 2 ? 0.5 : 6.5, board, turn: hc >= 2 ? 2 : 1,
-    captures: { 1: 0, 2: 0 }, koPoint: -1, consecutivePasses: 0, phase: status === 'waiting' ? 'waiting' : 'play',
-    moves: [], deadStones: [], scoringAccepted: { 1: false, 2: false },
+    captures: { 1: 0, 2: 0 }, koPoint: -1, consecutivePasses: 0,
+    phase: status === 'waiting' ? 'waiting' : 'play', moves: [], deadStones: [], scoringAccepted: { 1: false, 2: false },
     players: { 1: { ...black, color: 1 }, 2: white ? { ...white, color: 2 } : null },
-    clocks: { 1: { mainMs: ms, byoPeriods: 3, byoSec }, 2: { mainMs: ms, byoPeriods: 3, byoSec } },
-    minutes, byoSec, chat: [], lastTick: Date.now(), version: 1, winner: null, resultReason: '', ratingDelta: null, rematchRoomId: ''
+    clockType: ct, minutes, byoSec, incSec,
+    clocks: {
+      1: { mainMs: ms, byoPeriods: 3, byoSec, incSec },
+      2: { mainMs: ms, byoPeriods: 3, byoSec, incSec }
+    },
+    chat: [], lastTick: Date.now(), version: 1, winner: null, resultReason: '', ratingDelta: null, rematchRoomId: ''
   };
 }
+
 function getPlayerColor(room, playerId) {
   if (room.players[1]?.playerId === playerId) return 1;
   if (room.players[2]?.playerId === playerId) return 2;
@@ -178,47 +207,48 @@ export async function GET(request) {
       return jsonResponse({ ok: true, storage: process.env.DATABASE_URL ? 'postgres' : 'memory', googleClientId: process.env.GOOGLE_CLIENT_ID || '' });
     }
     if (action === 'leaderboard') {
-      const rows = await listByPrefix('user:', 25);
-      return jsonResponse({ users: rows.map(r => sanitizeUser(r.v)) });
+      const users = (await listByPrefix('user:', 25, true)).map(sanitizeUser);
+      return jsonResponse({ users });
     }
     if (action === 'live_games') {
-      const roomRows = await listByPrefix('room:', 40);
-      const now = Date.now();
-      const active = roomRows
-        .filter(r => r.v && r.v.status === 'active' && r.v.phase !== 'finished' && (now - (r.v.lastTick || r.updated_at) < 45 * 60 * 1000))
-        .map(r => ({
-          roomId: r.v.roomId, size: r.v.size, handicap: r.v.handicap || 0,
-          movesCount: (r.v.moves || []).length,
-          black: r.v.players?.[1] ? { name: r.v.players[1].name, gor: r.v.players[1].gor, uid: r.v.players[1].uid || '' } : null,
-          white: r.v.players?.[2] ? { name: r.v.players[2].name, gor: r.v.players[2].gor, uid: r.v.players[2].uid || '' } : null
-        }));
-      return jsonResponse({ games: active });
+      const rooms = await listByPrefix('room:', 24, false);
+      const summary = rooms.filter(r => r && r.players?.[1] && r.players?.[2]).map(r => ({
+        roomId: r.roomId, status: r.status, phase: r.phase, size: r.size, handicap: r.handicap || 0,
+        p1: { name: r.players[1].name, username: r.players[1].username || '', gor: r.players[1].gor },
+        p2: { name: r.players[2].name, username: r.players[2].username || '', gor: r.players[2].gor },
+        movesCount: (r.moves || []).length, winner: r.winner, resultReason: r.resultReason || ''
+      }));
+      return jsonResponse({ games: summary });
     }
     if (action === 'friends') {
       const uid = String(searchParams.get('uid') || '');
       if (!uid) return jsonResponse({ friends: [] });
       const me = await storeGet(`user:${uid}`);
       const list = Array.isArray(me?.friends) ? me.friends : [];
-      const roomRows = await listByPrefix('room:', 40);
-      const activeRooms = roomRows.filter(r => r.v && r.v.status === 'active' && r.v.phase !== 'finished').map(r => r.v);
       const resolved = [];
       for (const fName of list) {
         const u = await storeGet(`user:local:${fName}`);
-        const base = u ? sanitizeUser(u) : { name: fName, username: fName, gor: 920, country: '🇰🇬', wins: 0, losses: 0 };
-        const live = activeRooms.find(rm =>
-          rm.players?.[1]?.name?.toLowerCase() === fName || rm.players?.[2]?.name?.toLowerCase() === fName ||
-          rm.players?.[1]?.uid === `local:${fName}` || rm.players?.[2]?.uid === `local:${fName}`
-        );
-        resolved.push({ ...base, activeRoomId: live ? live.roomId : '' });
+        resolved.push(u ? sanitizeUser(u) : { name: fName, username: fName, gor: 920, country: '🇰🇬', wins: 0, losses: 0 });
       }
       return jsonResponse({ friends: resolved });
     }
-    if (action === 'poll_challenges') {
-      const username = String(searchParams.get('username') || '').trim().toLowerCase();
-      if (!username) return jsonResponse({ challenges: [] });
-      const list = (await storeGet(`challenges:${username}`)) || [];
-      const fresh = list.filter(c => Date.now() - c.ts < 5 * 60 * 1000);
-      return jsonResponse({ challenges: fresh });
+    if (action === 'challenges') {
+      const uname = String(searchParams.get('username') || '').trim().toLowerCase();
+      if (!uname) return jsonResponse({ challenge: null });
+      const ch = await storeGet(`challenge:${uname}`);
+      if (ch && Date.now() - ch.ts < 120000) return jsonResponse({ challenge: ch });
+      return jsonResponse({ challenge: null });
+    }
+    if (action === 'poll_match') {
+      const playerId = searchParams.get('playerId');
+      if (!playerId) return jsonResponse({ error: 'Missing playerId' }, 400);
+      const matchedRoomId = await storeGet(`matched:${playerId}`);
+      if (matchedRoomId) {
+        await storeDelete(`matched:${playerId}`);
+        const room = await storeGet(`room:${matchedRoomId}`);
+        if (room) return jsonResponse({ matched: true, room });
+      }
+      return jsonResponse({ matched: false });
     }
     if (action === 'state') {
       const roomId = (searchParams.get('roomId') || '').trim().toUpperCase();
@@ -260,22 +290,22 @@ export async function POST(request) {
     if (action === 'auth_login') {
       const username = String(body.username || '').trim().toLowerCase();
       const user = await storeGet(`user:local:${username}`);
-      if (!user || !verifyPassword(String(body.password || ''), user.passwordHash)) return jsonResponse({ error: 'Invalid username or password.' }, 401);
+      if (!user || !verifyPassword(body.password || '', user.passwordHash)) return jsonResponse({ error: 'Invalid username or password.' }, 401);
       return jsonResponse({ user: sanitizeUser(user) });
     }
     if (action === 'auth_google') {
       const credential = String(body.credential || '');
       if (!credential) return jsonResponse({ error: 'Missing Google credential' }, 400);
-      const vRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
-      if (!vRes.ok) return jsonResponse({ error: 'Google verification failed' }, 401);
-      const info = await vRes.json();
+      const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+      if (!verifyRes.ok) return jsonResponse({ error: 'Google token verification failed' }, 401);
+      const info = await verifyRes.json();
       if (process.env.GOOGLE_CLIENT_ID && info.aud !== process.env.GOOGLE_CLIENT_ID) return jsonResponse({ error: 'Client ID mismatch' }, 401);
       const key = `user:google:${info.sub}`;
       let user = await storeGet(key);
       if (!user) {
         user = {
           uid: `google:${info.sub}`, provider: 'google', name: String(info.name || info.given_name || 'Google Player').slice(0, 18),
-          username: String(info.email || '').split('@')[0], email: info.email || '', avatarUrl: info.picture || '',
+          username: String(info.email || '').split('@')[0].toLowerCase(), email: info.email || '', avatarUrl: info.picture || '',
           country: '🇰🇬', gor: 920, wins: 0, losses: 0, solvedIds: [], solvedCount: 0, streak: 0, friends: [], history: [], createdAt: Date.now()
         };
       } else user.avatarUrl = info.picture || user.avatarUrl;
@@ -301,7 +331,7 @@ export async function POST(request) {
     }
     if (action === 'friend_add') {
       const uid = String(body.uid || ''), fName = String(body.friendUsername || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 20);
-      if (!uid || !fName) return jsonResponse({ error: 'Sign in and enter username.' }, 400);
+      if (!uid || !fName) return jsonResponse({ error: 'Sign in and enter a valid username.' }, 400);
       const me = await storeGet(`user:${uid}`);
       if (!me) return jsonResponse({ error: 'Sign in first.' }, 401);
       me.friends = Array.isArray(me.friends) ? me.friends : [];
@@ -309,31 +339,69 @@ export async function POST(request) {
       await storeSet(`user:${uid}`, me);
       return jsonResponse({ friends: me.friends });
     }
-    if (action === 'send_challenge') {
-      const targetUser = String(body.toUsername || '').trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 20);
-      if (!targetUser) return jsonResponse({ error: 'Enter friend username.' }, 400);
-      const roomId = Math.random().toString(36).slice(2, 8).toUpperCase();
-      const sz = Number(body.size) || 9, min = Number(body.minutes) || 5, byo = Number(body.byoSec) || 20, hcp = Number(body.handicap) || 0;
-      const room = createRoomObject(roomId, sz, min, byo, { playerId: body.playerId, name: body.name, gor: Number(body.gor) || 920, uid: body.uid || '' }, null, 'waiting', hcp, true);
-      await storeSet(`room:${roomId}`, room);
-      const list = ((await storeGet(`challenges:${targetUser}`)) || []).filter(c => Date.now() - c.ts < 5 * 60 * 1000);
-      list.unshift({ id: roomId, roomId, fromName: body.name || 'Player', fromGor: Number(body.gor) || 920, size: sz, minutes: min, handicap: hcp, ts: Date.now() });
-      await storeSet(`challenges:${targetUser}`, list.slice(0, 8));
-      return jsonResponse({ roomId, room });
+
+    // GoR-based Quick Matchmaking Queue
+    if (action === 'match') {
+      const { playerId, name, username = '', gor = 920, size = 9, clockType = 'byoyomi', minutes = 5, byoSec = 30, incSec = 5 } = body;
+      const qKey = `queue:${size}-${clockType}-${minutes}`;
+      let list = (await storeGet(qKey)) || [];
+      const now = Date.now();
+      list = list.filter(p => p.playerId !== playerId && now - p.ts < 18000);
+      const myGor = Number(gor) || 920;
+
+      // Pair with closest GoR player (within 500 GoR, or anyone waiting >5s)
+      let matchIdx = list.findIndex(p => Math.abs(p.gor - myGor) <= 500 || (now - p.ts) > 5000);
+      if (matchIdx >= 0) {
+        const opp = list.splice(matchIdx, 1)[0];
+        await storeSet(qKey, list);
+        const roomId = 'M' + Math.random().toString(36).slice(2, 7).toUpperCase();
+        const room = createRoomObject(
+          roomId, Number(size), clockType, Number(minutes), Number(byoSec), Number(incSec),
+          { playerId: opp.playerId, name: opp.name, username: opp.username || '', gor: opp.gor },
+          { playerId, name: (name || 'Player').slice(0, 18), username, gor: myGor },
+          'active', 0, false
+        );
+        await storeSet(`room:${roomId}`, room);
+        await storeSet(`matched:${opp.playerId}`, roomId);
+        return jsonResponse({ matched: true, room });
+      }
+      list.push({ playerId, name: (name || 'Player').slice(0, 18), username, gor: myGor, ts: now });
+      await storeSet(qKey, list);
+      return jsonResponse({ matched: false });
     }
-    if (action === 'dismiss_challenge') {
-      const targetUser = String(body.username || '').trim().toLowerCase();
-      const list = ((await storeGet(`challenges:${targetUser}`)) || []).filter(c => c.roomId !== body.roomId);
-      await storeSet(`challenges:${targetUser}`, list);
+
+    if (action === 'cancel_match') {
+      const { playerId, size = 9, clockType = 'byoyomi', minutes = 5 } = body;
+      const qKey = `queue:${size}-${clockType}-${minutes}`;
+      const list = (await storeGet(qKey)) || [];
+      await storeSet(qKey, list.filter(p => p.playerId !== playerId));
       return jsonResponse({ ok: true });
     }
-    if (action === 'create') {
-      const { playerId, name, gor, uid = '', size = 9, minutes = 10, byoSec = 20, handicap = 0 } = body;
+
+    if (action === 'challenge_send') {
+      const toU = String(body.toUsername || '').trim().toLowerCase();
+      if (!toU) return jsonResponse({ error: 'Missing target username' }, 400);
       const roomId = Math.random().toString(36).slice(2, 8).toUpperCase();
-      const room = createRoomObject(roomId, Number(size), Number(minutes), Number(byoSec), { playerId, name: (name || 'Host').slice(0, 18), gor: Number(gor) || 1000, uid }, null, 'waiting', Number(handicap) || 0, true);
+      const sz = Number(body.size) || 9, ct = body.clockType || 'byoyomi', min = Number(body.minutes) || 5, byo = Number(body.byoSec) || 30, inc = Number(body.incSec) || 5, hcp = Number(body.handicap) || 0;
+      const room = createRoomObject(roomId, sz, ct, min, byo, inc, { playerId: body.playerId, name: body.name || 'Challenger', username: body.username || '', gor: Number(body.gor) || 920 }, null, 'waiting', hcp, true);
+      await storeSet(`room:${roomId}`, room);
+      await storeSet(`challenge:${toU}`, { roomId, fromName: body.name || 'Friend', fromGor: Number(body.gor) || 920, size: sz, minutes: min, handicap: hcp, ts: Date.now() });
+      return jsonResponse({ roomId, room });
+    }
+    if (action === 'challenge_clear') {
+      const uname = String(body.username || '').trim().toLowerCase();
+      if (uname) await storeDelete(`challenge:${uname}`);
+      return jsonResponse({ ok: true });
+    }
+
+    if (action === 'create') {
+      const { playerId, name, username = '', gor, size = 9, clockType = 'byoyomi', minutes = 5, byoSec = 30, incSec = 5, handicap = 0 } = body;
+      const roomId = Math.random().toString(36).slice(2, 8).toUpperCase();
+      const room = createRoomObject(roomId, Number(size), clockType, Number(minutes), Number(byoSec), Number(incSec), { playerId, name: (name || 'Host').slice(0, 18), username, gor: Number(gor) || 1000 }, null, 'waiting', Number(handicap) || 0, true);
       await storeSet(`room:${roomId}`, room);
       return jsonResponse({ roomId, room });
     }
+
     if (action === 'join') {
       const roomId = (body.roomId || '').trim().toUpperCase();
       const room = await storeGet(`room:${roomId}`);
@@ -343,8 +411,8 @@ export async function POST(request) {
         return jsonResponse({ error: 'Room already started' }, 400);
       }
       if (room.players[1].playerId === body.playerId) return jsonResponse({ room });
-      const host = room.players[1];
-      const guest = { playerId: body.playerId, name: (body.name || 'Guest').slice(0, 18), gor: Number(body.gor) || 1000, uid: body.uid || '' };
+      const host = { playerId: room.players[1].playerId, name: room.players[1].name, username: room.players[1].username || '', gor: room.players[1].gor };
+      const guest = { playerId: body.playerId, name: (body.name || 'Guest').slice(0, 18), username: body.username || '', gor: Number(body.gor) || 1000 };
       const randomize = room.handicap >= 2 ? false : Math.random() < 0.5;
       room.players[1] = { ...(randomize ? host : guest), color: 1 };
       room.players[2] = { ...(randomize ? guest : host), color: 2 };
@@ -360,11 +428,14 @@ export async function POST(request) {
     if (!color) return jsonResponse({ error: 'Not a player in this room' }, 403);
 
     if (action === 'rematch') {
-      if (room.rematchRoomId) { const ex = await storeGet(`room:${room.rematchRoomId}`); if (ex) return jsonResponse({ room: ex }); }
-      const newRoomId = Math.random().toString(36).slice(2, 8).toUpperCase();
-      const newRoom = createRoomObject(newRoomId, room.size, room.minutes || 5, room.byoSec || 20, room.players[2], room.players[1], 'active', room.handicap || 0, true);
-      await storeSet(`room:${newRoomId}`, newRoom);
-      room.rematchRoomId = newRoomId; room.version++;
+      if (room.rematchRoomId) {
+        const ex = await storeGet(`room:${room.rematchRoomId}`);
+        if (ex) return jsonResponse({ room: ex });
+      }
+      const newId = Math.random().toString(36).slice(2, 8).toUpperCase();
+      const newRoom = createRoomObject(newId, room.size, room.clockType || 'byoyomi', room.minutes || 5, room.byoSec || 30, room.incSec || 5, room.players[2], room.players[1], 'active', room.handicap || 0, true);
+      await storeSet(`room:${newId}`, newRoom);
+      room.rematchRoomId = newId; room.version++;
       await storeSet(`room:${roomId}`, room);
       return jsonResponse({ room: newRoom });
     }
@@ -375,7 +446,7 @@ export async function POST(request) {
       if (room.phase !== 'play' || room.turn !== color) return jsonResponse({ error: 'Not your turn', room }, 400);
       const idx = Number(body.idx);
       if (idx < 0 || idx >= room.size * room.size || room.board[idx] !== 0) return jsonResponse({ error: 'Occupied', room }, 400);
-      if (idx === room.koPoint) return jsonResponse({ error: 'Ko rule violation', room }, 400);
+      if (idx === room.koPoint) return jsonResponse({ error: 'Ko violation', room }, 400);
       const enemy = color === 1 ? 2 : 1, test = [...room.board]; test[idx] = color;
       const captured = [];
       for (const n of neighbors(idx, room.size)) if (test[n] === enemy) {
@@ -387,7 +458,7 @@ export async function POST(request) {
       room.board = test; room.captures[color] += captured.length;
       room.koPoint = (captured.length === 1 && own.stones.length === 1 && own.liberties.length === 1) ? captured[0] : -1;
       room.consecutivePasses = 0; room.turn = enemy; room.moves.push({ idx, color, captured });
-      if (room.clocks[color].mainMs <= 0) room.clocks[color].byoCurrentMs = room.clocks[color].byoSec * 1000;
+      applyClockOnTurnEnd(room, color);
       room.lastTick = Date.now(); room.version++;
       await storeSet(`room:${roomId}`, room);
       return jsonResponse({ room });
@@ -396,6 +467,7 @@ export async function POST(request) {
       if (room.phase !== 'play' || room.turn !== color) return jsonResponse({ error: 'Not your turn', room }, 400);
       room.consecutivePasses++; room.koPoint = -1; room.moves.push({ idx: -1, color, captured: [] });
       room.turn = color === 1 ? 2 : 1;
+      applyClockOnTurnEnd(room, color);
       if (room.consecutivePasses >= 2) { room.phase = 'scoring'; room.scoringAccepted = { 1: false, 2: false }; }
       room.lastTick = Date.now(); room.version++;
       await storeSet(`room:${roomId}`, room);
@@ -414,13 +486,18 @@ export async function POST(request) {
       if (room.phase !== 'scoring') return jsonResponse({ room });
       room.scoringAccepted[color] = true;
       if (room.scoringAccepted[1] && room.scoringAccepted[2]) {
-        const sc = computeJapaneseScore(room); finishRoom(room, sc.winner, `${sc.winner === 1 ? 'B' : 'W'}+${sc.margin.toFixed(1)}`);
+        const sc = computeJapaneseScore(room);
+        finishRoom(room, sc.winner, `${sc.winner === 1 ? 'B' : 'W'}+${sc.margin.toFixed(1)}`);
       } else room.version++;
       await storeSet(`room:${roomId}`, room);
       return jsonResponse({ room });
     }
     if (action === 'resign') {
-      if (room.phase !== 'finished') { const w = color === 1 ? 2 : 1; finishRoom(room, w, `${w === 1 ? 'B' : 'W'}+Resign`); await storeSet(`room:${roomId}`, room); }
+      if (room.phase !== 'finished') {
+        const winner = color === 1 ? 2 : 1;
+        finishRoom(room, winner, `${winner === 1 ? 'B' : 'W'}+Resign`);
+        await storeSet(`room:${roomId}`, room);
+      }
       return jsonResponse({ room });
     }
     if (action === 'chat') {
