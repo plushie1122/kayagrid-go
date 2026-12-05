@@ -1776,4 +1776,310 @@ pzCanvas.addEventListener('click', (e) => {
     document.getElementById('pz-solved-banner').style.display = 'flex';
     document.getElementById('pz-feedback').innerHTML = `<span style="color:var(--green); font-weight:900;">✓ PUZZLE SOLVED!</span> ${match.successMsg}`;
   }
-})
+});
+
+/* ================= LEARN & JOSEKI EXPLORER ================= */
+const LESSONS = [
+  { title:'1. Liberties & Capture', sub:'Remove all empty points around a stone to capture it.', coach:'This White stone has only 1 liberty left at F5. Tap the ★ point to capture it!', black:[[4,3],[3,4],[4,5]], white:[[4,4]], target:[5,4], doneMsg:'Captured! You removed White\'s last liberty.' },
+  { title:'2. Atari & Escaping', sub:'When a stone has 1 liberty left, it is in Atari.', coach:'Your Black stone at E5 only has 1 liberty at F5. Tap F5 to save it!', black:[[4,4]], white:[[3,4],[4,3],[4,5]], target:[5,4], doneMsg:'Safe! Extending gives your group 3 liberties.' },
+  { title:'3. Making Two Eyes', sub:'A group with two separate eyes can never be captured.', coach:'Tap B9 to split your corner into two real eyes!', black:[[0,1],[1,1],[2,1],[3,1],[3,0]], white:[[4,0],[4,1],[0,2],[1,2],[2,2],[3,2]], target:[1,0], doneMsg:'Alive forever! White can never fill both eyes.' },
+  { title:'4. Opening 4-4 Point', sub:'3rd & 4th lines balance territory and influence.', coach:'Tap the 4-4 star point (Hoshi) at G7!', black:[], white:[], target:[6,2], doneMsg:'Classic opening! Claims both corner and side.' },
+  { title:'5. Cutting Diagonal Stones', sub:'Diagonal enemy stones can be separated.', coach:'Tap E5 to cut the two White stones apart!', black:[[4,3],[3,5]], white:[[3,4],[5,4]], target:[4,4], doneMsg:'Cut! Now White has two weak separate groups.' },
+  { title:'6. Joseki: 3-4 Approach', sub:'Approaching a 3-4 Komoku corner with a Knight\'s move.', coach:'White sits on the 3-4 point (G6). Approach with the Knight\'s move at E7!', black:[], white:[[6,3]], target:[4,2], doneMsg:'Standard Joseki! Pressures the corner cleanly.' },
+  { title:'7. Joseki: 3-3 Invasion', sub:'Invading under a 4-4 Hoshi stone for corner territory.', coach:'Black has a 4-4 stone at G7. Practice the 3-3 invasion at H8!', black:[[6,2]], white:[], target:[7,1], doneMsg:'AI Joseki! Takes the corner points immediately.' },
+  { title:'8. Joseki: Pincer Attack', sub:'Pinning an approaching stone between two friendly stones.', coach:'White approached your 4-4 corner at E7. Play the pincer at C7!', black:[[6,2]], white:[[4,2]], target:[2,2], doneMsg:'Strong pincer! White is now under attack from both sides.' }
+];
+let lnIdx = 0, lnGame = new GoGame(9, 6.5), lnHover = -1, lnDone = false;
+function loadLesson(idx) {
+  lnIdx = idx; const l = LESSONS[idx]; lnGame = new GoGame(9, 6.5);
+  l.black.forEach(([x,y]) => lnGame.board[y * 9 + x] = 1); l.white.forEach(([x,y]) => lnGame.board[y * 9 + x] = 2);
+  lnDone = false; document.getElementById('ln-title').textContent = l.title; document.getElementById('ln-sub').textContent = l.sub;
+  document.getElementById('ln-step').textContent = `${idx + 1}/${LESSONS.length}`; document.getElementById('ln-coach').textContent = l.coach;
+  document.getElementById('ln-coach-card').className = 'coach-card'; document.getElementById('ln-cat-art').innerHTML = senseiCatSVG('neutral');
+  renderLessonList(); renderLearnBoard();
+}
+function renderLessonList() {
+  const el = document.getElementById('ln-list'); el.innerHTML = '';
+  LESSONS.forEach((l, i) => { const d = document.createElement('div'); d.className = 'bot-card' + (i === lnIdx ? ' selected' : ''); d.style.justifyContent = 'space-between'; d.innerHTML = `<strong>${l.title}</strong><span style="color:var(--green); font-weight:900;">${i < lnIdx ? '✓' : 'Play'}</span>`; d.onclick = () => loadLesson(i); el.appendChild(d); });
+}
+function nextLesson() { loadLesson((lnIdx + 1) % LESSONS.length); }
+function renderLearnBoard() { const l = LESSONS[lnIdx]; drawGoban(document.getElementById('learn-canvas'), { size: 9, board: lnGame.board, hoverIdx: lnDone ? -1 : lnHover, turn: 1, bestStarIdx: lnDone ? -1 : (l.target[1] * 9 + l.target[0]) }); }
+const lnCanvas = document.getElementById('learn-canvas');
+lnCanvas.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const idx = canvasToBoardIdx(lnCanvas, e.clientX, e.clientY, 9); if (idx !== lnHover) { lnHover = idx; renderLearnBoard(); } });
+lnCanvas.addEventListener('pointerleave', () => { lnHover = -1; renderLearnBoard(); });
+lnCanvas.addEventListener('click', (e) => {
+  lnHover = -1; if (lnDone) return; const idx = canvasToBoardIdx(lnCanvas, e.clientX, e.clientY, 9); if (idx < 0) return;
+  const l = LESSONS[lnIdx], targetIdx = l.target[1] * 9 + l.target[0];
+  if (idx !== targetIdx) { playSound('error'); showToast('Tap the ★ highlighted point!'); return; }
+  if (lnGame.play(idx, 1).ok) { lnDone = true; playSound('success'); document.getElementById('ln-coach-card').className = 'coach-card solved-glow'; document.getElementById('ln-cat-art').innerHTML = senseiCatSVG('happy'); document.getElementById('ln-coach').innerHTML = `<strong style="color:var(--green)">✓ ${l.doneMsg}</strong>`; renderLearnBoard(); }
+});
+
+/* ================= BOARD VISION ================= */
+let visTargetIdx = 40, visScore = 0, visTimeLeft = 30, visTimer = null, visRunning = false;
+function pickVisionTarget() { visTargetIdx = Math.floor(Math.random() * 81); document.getElementById('vis-target').textContent = new GoGame(9, 6.5).coordLabel(visTargetIdx); }
+function startBoardVision() {
+  clearInterval(visTimer); visScore = 0; visTimeLeft = 30; visRunning = true;
+  document.getElementById('vis-score').textContent = '0'; document.getElementById('vis-time').textContent = '30s';
+  pickVisionTarget(); renderVisionBoard();
+  visTimer = setInterval(() => { visTimeLeft--; document.getElementById('vis-time').textContent = `${visTimeLeft}s`; if (visTimeLeft <= 0) { clearInterval(visTimer); visRunning = false; playSound('success'); showToast(`Time! Score: ${visScore}`); } }, 1000);
+}
+function renderVisionBoard() { drawGoban(document.getElementById('vision-canvas'), { size: 9, board: new Uint8Array(81) }); }
+document.getElementById('vision-canvas').addEventListener('click', (e) => { if (!visRunning) return; if (canvasToBoardIdx(e.target, e.clientX, e.clientY, 9) === visTargetIdx) { visScore++; playSound('stone'); document.getElementById('vis-score').textContent = visScore; pickVisionTarget(); } else playSound('error'); });
+
+/* ================= GAME REVIEW / ANALYSIS ================= */
+let anMainMoves = [], anSize = 9, anKomi = 6.5, anIdx = 0, anGame = new GoGame(9, 6.5), anEvals = [], anInVariation = false, anHover = -1;
+let anAnimRaf = null, anFx = null, anAutoTimer = null, anAutoPlaying = false, cachedBestIdx = -1;
+
+function pillStyleForTag(tag) {
+  if (!tag) return { sym: '', col: '', cls: '' };
+  if (tag.includes('!!')) return { sym: '!!', col: '#00bfa5', cls: 'rate-brill' };
+  if (tag.includes('Book')) return { sym: '📖', col: '#a88865', cls: 'rate-book' };
+  if (tag.includes('★')) return { sym: '★', col: '#81b64c', cls: 'rate-best' };
+  if (tag.includes('?!')) return { sym: '?!', col: '#eab308', cls: 'rate-inacc' };
+  if (tag.includes('??')) return { sym: '??', col: '#ef4444', cls: 'rate-blunder' };
+  if (tag.includes('?')) return { sym: '?', col: '#f97316', cls: 'rate-mistake' };
+  return { sym: '✓', col: '#658c3c', cls: 'rate-good' };
+}
+function isInterestingTag(tag) { return Boolean(tag && (tag.includes('!!') || tag.includes('?!') || tag.includes('?'))); }
+
+function stopAnalysisAutoPlay() { anAutoPlaying = false; clearTimeout(anAutoTimer); const btn = document.getElementById('an-autoplay-btn'); if (btn) { btn.textContent = '▶ Auto'; btn.className = 'btn btn-green'; } }
+function toggleAnalysisAutoPlay() {
+  if (anAutoPlaying) { stopAnalysisAutoPlay(); return; }
+  if (!anEvals.length) runFullAnalysis();
+  if (anIdx >= anMainMoves.length) anJump(0, false);
+  anAutoPlaying = true; const btn = document.getElementById('an-autoplay-btn'); btn.textContent = '⏸ Pause'; btn.className = 'btn btn-amber';
+  stepAutoPlay();
+}
+function stepAutoPlay() {
+  if (!anAutoPlaying) return;
+  if (anIdx >= anMainMoves.length) { stopAnalysisAutoPlay(); return; }
+  anJump(anIdx + 1, false);
+  const ev = anEvals[anIdx];
+  if (ev && isInterestingTag(ev.tag)) { stopAnalysisAutoPlay(); const lastM = anGame.moves.length ? anGame.moves[anGame.moves.length - 1].idx : -1; triggerMoveAnimation(lastM, ev.tag); return; }
+  anAutoTimer = setTimeout(stepAutoPlay, 190);
+}
+
+function triggerMoveAnimation(idx, tag) {
+  cancelAnimationFrame(anAnimRaf);
+  if (idx < 0 || !tag) { anFx = null; drawAnalysisCanvasOnly(); return; }
+  const st = pillStyleForTag(tag);
+  if (st.sym === '!!') playSound('brilliant'); else if (st.sym === '??') playSound('error');
+  const particles = st.sym === '!!' ? Array.from({ length: 16 }, (_, i) => ({ ang: (Math.PI * 2 * i) / 16, dist: 1.4 + (i % 3) * 0.6, sz: 3.5 + (i % 2) * 2.5, col: i % 2 === 0 ? '#00bfa5' : '#fde047' })) : [];
+  const start = performance.now(), duration = st.sym === '!!' ? 900 : 380;
+  function step(now) {
+    const progress = Math.min(1, (now - start) / duration);
+    anFx = { idx, symbol: st.sym, color: st.col, progress, particles }; drawAnalysisCanvasOnly();
+    if (progress < 1) anAnimRaf = requestAnimationFrame(step); else { anFx = null; drawAnalysisCanvasOnly(); }
+  }
+  anAnimRaf = requestAnimationFrame(step);
+}
+
+function sendCurrentToAnalysis() { anSize = game.size; anKomi = game.komi; anMainMoves = game.moves.map(m => ({ idx: m.idx, color: m.color })); anEvals = []; anInVariation = false; switchView('analysis'); anJump(anMainMoves.length); runFullAnalysis(); }
+function loadSampleProGame() { importSGFText('(;GM[1]SZ[9]KM[6.5];B[ee];W[ec];B[fg];W[cd];B[dg];W[gf];B[ge];W[fe];B[fd];W[gd];B[ff];W[he];B[ed];W[fc];B[dd];W[dc];B[cc];W[cb];B[ce];W[bc];B[bd];W[gg];B[gh];W[hf];B[fh];W[df];B[cf];W[de];B[ef];W[dd])'); }
+function promptImportSGF() { const s = prompt('Paste SGF string:'); if (s) importSGFText(s); }
+function downloadSGF() {
+  let sgf = `(;GM[1]FF[4]SZ[${anSize}]KM[${anKomi}]`;
+  const tmp = new GoGame(anSize, anKomi);
+  anMainMoves.forEach(m => { sgf += `;${m.color === 1 ? 'B' : 'W'}[${tmp.idxToSgf(m.idx)}]`; });
+  sgf += ')';
+  const blob = new Blob([sgf], { type: 'application/x-go-sgf' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `kayago-${anSize}x${anSize}.sgf`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('SGF file downloaded!');
+}
+function importSGFText(raw) {
+  stopAnalysisAutoPlay();
+  const szM = raw.match(/SZ\[(\d+)\]/), kmM = raw.match(/KM\[([\d.]+)\]/);
+  anSize = szM ? Math.min(19, Math.max(9, Number(szM[1]))) : 9; anKomi = kmM ? Number(kmM[1]) : 6.5;
+  const re = /;([BW])\[([a-s]{0,2})\]/g, parsed = [], tmp = new GoGame(anSize, anKomi); let m;
+  while ((m = re.exec(raw)) !== null) parsed.push({ idx: m[2] ? tmp.sgfToIdx(m[2]) : -1, color: m[1] === 'B' ? 1 : 2 });
+  if (!parsed.length) { showToast('No valid SGF moves found.'); return; }
+  anMainMoves = parsed; anEvals = []; anInVariation = false; anJump(0); runFullAnalysis();
+}
+
+function anJump(targetIdx, cancelAuto = true) {
+  if (cancelAuto) stopAnalysisAutoPlay();
+  cancelAnimationFrame(anAnimRaf); anFx = null; anInVariation = false;
+  document.getElementById('variation-banner').style.display = 'none';
+  anIdx = Math.max(0, Math.min(anMainMoves.length, targetIdx)); anGame = new GoGame(anSize, anKomi);
+  for (let i = 0; i < anIdx; i++) { const mv = anMainMoves[i]; if (mv.idx < 0) anGame.pass(false); else anGame.play(mv.idx, mv.color, false); }
+  const ev = anEvals[anIdx], lastM = anGame.moves.length ? anGame.moves[anGame.moves.length - 1].idx : -1;
+  if (cancelAuto && ev?.tag) { renderAnalysisBoard(); triggerMoveAnimation(lastM, ev.tag); }
+  else { if (lastM >= 0) playSound('stone'); renderAnalysisBoard(); }
+}
+function exitVariation() { anJump(anIdx); }
+
+function classifyGoMove(tmp, idx, color, prevEv, bestTop) {
+  const meta = idx >= 0 ? getMoveTacticalMeta(tmp, idx, color) : { captured: 0, savedAtari: false, putEnemyAtari: 0, selfAtari: false, sacrifice: false, filledEye: false };
+  const bestLabel = bestTop ? tmp.coordLabel(bestTop.idx) : 'Pass', isOpening = tmp.moves.length < 6;
+  const x = idx % tmp.size, y = Math.floor(idx / tmp.size), dxE = Math.min(x, tmp.size - 1 - x), dyE = Math.min(y, tmp.size - 1 - y);
+  const isBookPt = idx >= 0 && ((dxE >= 2 && dxE <= 3 && dyE >= 2 && dyE <= 3) || (tmp.size === 9 && x === 4 && y === 4));
+
+  const cur = evaluateAfterEnemyReply(tmp, idx, color);
+  const moverBefore = color === 1 ? prevEv.bWin : (1 - prevEv.bWin), moverAfter = color === 1 ? cur.blackWinProb : (1 - cur.blackWinProb);
+  const moverBest = bestTop ? (color === 1 ? bestTop.blackWinProb : (1 - bestTop.blackWinProb)) : moverAfter;
+  const drop = Math.max(0, moverBest - moverAfter), gain = moverAfter - moverBefore, dropPct = Math.round(drop * 100);
+
+  if (meta.filledEye) return { tag: '?? Blunder', comment: `Filled your own eye! ${bestLabel} was much stronger.`, cur, drop };
+  if ((meta.sacrifice && moverAfter >= 0.45) || (meta.captured >= 4 && gain >= 0.06)) {
+    return { tag: '!! Brilliant', comment: meta.sacrifice ? 'Brilliant sacrifice! You offered a stone to capture much more.' : `Brilliant! Captured ${meta.captured} stones and swung the game!`, cur, drop };
+  }
+  if (isOpening && isBookPt && drop <= 0.05) return { tag: 'Book', comment: `Standard opening move (${tmp.coordLabel(idx)}) balancing corner territory and center influence.`, cur, drop };
+  if ((bestTop && bestTop.idx === idx) || drop <= 0.015) {
+    const why = meta.captured > 0 ? `Best move! Captures ${meta.captured} stone(s).` : (meta.putEnemyAtari > 0 ? `Best move! Puts enemy stones into atari.` : `Best move! Strongest shape and territory.`);
+    return { tag: '★ Best', comment: why, cur, drop };
+  }
+  if ((meta.selfAtari && meta.captured === 0 && !meta.sacrifice) || drop > 0.20) return { tag: '?? Blunder', comment: `Blunder (-${dropPct}% win chance)! ${meta.selfAtari ? 'Walked into self-atari!' : 'Lost major territory.'} ${bestLabel} was best.`, cur, drop };
+  if (drop > 0.11) return { tag: '? Mistake', comment: `Mistake (-${dropPct}% win chance). ${bestLabel} kept a much stronger position.`, cur, drop };
+  if (drop > 0.05) return { tag: '?! Inaccuracy', comment: `Inaccuracy (-${dropPct}% win chance). Slightly passive — ${bestLabel} was sharper.`, cur, drop };
+  return { tag: '✓ Good', comment: `Good solid move, keeping the game balanced.`, cur, drop };
+}
+
+function runFullAnalysis() {
+  stopAnalysisAutoPlay(); if (!anMainMoves.length) { loadSampleProGame(); return; }
+  const tmp = new GoGame(anSize, anKomi), startEv = evaluatePosition(tmp);
+  anEvals = [{ bWin: startEv.blackWinProb, lead: startEv.lead, tag: '', comment: 'Starting position (6.5 Komi for White).', bestIdx: -1 }];
+  const counts = { brill: 0, best: 0, book: 0, good: 0, inacc: 0, mist: 0, blund: 0 };
+  let sumLossB = 0, cntB = 0, sumLossW = 0, cntW = 0;
+
+  anMainMoves.forEach((mv) => {
+    const prevEv = anEvals[anEvals.length - 1], cands = getTopAICandidates(tmp, 1), res = classifyGoMove(tmp, mv.idx, mv.color, prevEv, cands[0]);
+    if (mv.idx < 0) tmp.pass(false); else tmp.play(mv.idx, mv.color, false);
+    if (mv.color === 1) { sumLossB += res.drop; cntB++; } else { sumLossW += res.drop; cntW++; }
+    if (res.tag.includes('!!')) counts.brill++; else if (res.tag.includes('Book')) counts.book++; else if (res.tag.includes('★')) counts.best++;
+    else if (res.tag.includes('?!')) counts.inacc++; else if (res.tag.includes('??')) counts.blund++; else if (res.tag.includes('?')) counts.mist++; else counts.good++;
+    anEvals.push({ bWin: res.cur.blackWinProb, lead: res.cur.lead, tag: res.tag, comment: res.comment, bestIdx: cands[0]?.idx ?? -1 });
+  });
+
+  document.getElementById('an-acc-b').textContent = cntB ? `${Math.max(0, Math.min(99.9, 100 - (sumLossB / cntB) * 200)).toFixed(1)}%` : '—';
+  document.getElementById('an-acc-w').textContent = cntW ? `${Math.max(0, Math.min(99.9, 100 - (sumLossW / cntW) * 200)).toFixed(1)}%` : '—';
+  document.getElementById('an-accuracy-stats').innerHTML = `
+    <div style="color:var(--teal)">!! ${counts.brill}</div><div style="color:var(--green)">★ ${counts.best}</div>
+    <div style="color:var(--book)">📖 ${counts.book}</div><div>✓ ${counts.good}</div>
+    <div style="color:var(--amber)">?! ${counts.inacc}</div><div style="color:var(--orange)">? ${counts.mist}</div>
+    <div style="color:var(--red)">?? ${counts.blund}</div><div></div>`;
+  drawWinrateChart(); anJump(anIdx, false);
+}
+
+function drawWinrateChart() {
+  const c = document.getElementById('winrate-chart'), dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
+  if (!r.width) return; c.width = r.width * dpr; c.height = r.height * dpr;
+  const ctx = c.getContext('2d'), w = c.width, h = c.height;
+  ctx.fillStyle = '#211f1c'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#3d3a35'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+  if (anEvals.length < 2) return;
+  ctx.beginPath(); ctx.moveTo(0, h); anEvals.forEach((ev, i) => ctx.lineTo((i / (anEvals.length - 1)) * w, (1 - ev.bWin) * h));
+  ctx.lineTo(w, h); ctx.closePath(); ctx.fillStyle = 'rgba(129,182,76,0.28)'; ctx.fill();
+  ctx.beginPath(); anEvals.forEach((ev, i) => { const x = (i / (anEvals.length - 1)) * w, y = (1 - ev.bWin) * h; i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * dpr; ctx.stroke();
+  const cx = (anIdx / (anEvals.length - 1)) * w; ctx.strokeStyle = '#00bfa5'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+}
+document.getElementById('winrate-chart').addEventListener('click', (e) => { if (anEvals.length < 2) return; const rect = e.target.getBoundingClientRect(); anJump(Math.round(((e.clientX - rect.left) / rect.width) * (anEvals.length - 1))); });
+
+function drawAnalysisCanvasOnly() {
+  const c = document.getElementById('analysis-canvas'), showBest = document.getElementById('show-best-star').checked, showInf = document.getElementById('show-influence-map').checked;
+  const lastM = anGame.moves.length ? anGame.moves[anGame.moves.length - 1].idx : -1, evalItem = !anInVariation && anEvals[anIdx] ? anEvals[anIdx] : null;
+  const st = evalItem?.tag ? pillStyleForTag(evalItem.tag) : null, staticBadge = (st && lastM >= 0) ? { idx: lastM, symbol: st.sym, color: st.col } : null;
+  drawGoban(c, { size: anGame.size, board: anGame.board, lastMove: lastM, koPoint: anGame.koPoint, hoverIdx: anHover, turn: anGame.turn, influenceMap: showInf ? evaluatePosition(anGame).influence : null, bestStarIdx: showBest ? cachedBestIdx : -1, fxOverlay: anFx, staticBadge: anFx ? null : staticBadge });
+}
+
+function renderAnalysisBoard() {
+  const ev = evaluatePosition(anGame), bPct = Math.round(ev.blackWinProb * 100);
+  document.getElementById('an-eval-fill').style.height = `${bPct}%`;
+  document.getElementById('an-eval-lead').textContent = Math.abs(ev.lead) < 0.8 ? '0' : (ev.lead > 0 ? `B+${ev.lead.toFixed(0)}` : `W+${Math.abs(ev.lead).toFixed(0)}`);
+  const top1 = getTopAICandidates(anGame, 1)[0]; cachedBestIdx = top1 ? top1.idx : -1;
+  drawAnalysisCanvasOnly();
+
+  const lastM = anGame.moves.length ? anGame.moves[anGame.moves.length - 1].idx : -1, evalItem = !anInVariation && anEvals[anIdx] ? anEvals[anIdx] : null, st = evalItem?.tag ? pillStyleForTag(evalItem.tag) : null;
+  const coachCard = document.getElementById('an-coach-card');
+  coachCard.className = 'coach-card' + (evalItem?.tag?.includes('!!') ? ' brill-glow' : (evalItem?.tag?.includes('??') ? ' wrong-glow' : (evalItem?.tag?.includes('?!') ? ' inacc-glow' : '')));
+  document.getElementById('an-cat-art').innerHTML = senseiCatSVG(evalItem?.tag?.includes('!!') ? 'happy' : (evalItem?.tag?.includes('??') ? 'shock' : 'neutral'));
+
+  const moveLabel = lastM >= 0 ? anGame.coordLabel(lastM) : 'Start', badgeHtml = st ? `<span class="rate-pill ${st.cls}">${evalItem.tag}</span>` : '';
+  document.getElementById('an-move-summary').innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;"><strong>${anIdx > 0 ? `Move ${anIdx}: ${moveLabel}` : 'Opening'} ${badgeHtml}</strong><span style="font-size:0.86rem; color:var(--green)">${ev.lead >= 0 ? `B+${ev.lead.toFixed(1)}` : `W+${Math.abs(ev.lead).toFixed(1)}`}</span></div><div>${evalItem?.comment || 'Use ← / → arrow keys or ▶ Auto to review moves.'}</div>`;
+
+  const ml = document.getElementById('an-move-list'); ml.innerHTML = '';
+  anMainMoves.forEach((m, i) => {
+    const evM = anEvals[i + 1], p = evM?.tag ? pillStyleForTag(evM.tag) : null, chip = document.createElement('div');
+    chip.className = 'move-chip' + (!anInVariation && anIdx === i + 1 ? ' current' : '');
+    chip.innerHTML = `<span>${i + 1}. ${m.color === 1 ? '●' : '○'} ${anGame.coordLabel(m.idx)}</span>${p ? `<span class="rate-pill ${p.cls}">${p.sym}</span>` : ''}`;
+    chip.onclick = () => anJump(i + 1); ml.appendChild(chip);
+  });
+  const activeChip = ml.querySelector('.current'); if (activeChip) activeChip.scrollIntoView({ block: 'nearest' });
+  drawWinrateChart();
+}
+
+const anCanvas = document.getElementById('analysis-canvas');
+anCanvas.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const idx = canvasToBoardIdx(anCanvas, e.clientX, e.clientY, anGame.size); if (idx !== anHover) { anHover = idx; drawAnalysisCanvasOnly(); } });
+anCanvas.addEventListener('pointerleave', () => { anHover = -1; drawAnalysisCanvasOnly(); });
+anCanvas.addEventListener('click', (e) => {
+  anHover = -1; const idx = canvasToBoardIdx(anCanvas, e.clientX, e.clientY, anGame.size); if (idx < 0) return;
+  stopAnalysisAutoPlay(); const cands = getTopAICandidates(anGame, 1), prevEv = evaluatePosition(anGame);
+  const res = classifyGoMove(anGame, idx, anGame.turn, { bWin: prevEv.blackWinProb }, cands[0]), playRes = anGame.play(idx, anGame.turn);
+  if (playRes.ok) {
+    anInVariation = true; document.getElementById('variation-banner').style.display = 'block';
+    playSound(playRes.captured.length ? 'capture' : 'stone'); renderAnalysisBoard();
+    document.getElementById('an-move-summary').innerHTML = `<strong>Variation ${anGame.coordLabel(idx)} <span class="rate-pill ${pillStyleForTag(res.tag).cls}">${res.tag}</span></strong><div style="margin-top:4px">${res.comment}</div>`;
+    triggerMoveAnimation(idx, res.tag);
+  }
+});
+
+/* ================= KEYBOARD ARROWS ================= */
+document.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
+  const tab = getActiveTab();
+  if (tab === 'analysis') {
+    if (e.key === 'ArrowRight') { e.preventDefault(); anJump(anIdx + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); anJump(anIdx - 1); }
+    else if (e.key === 'ArrowUp' || e.key === 'Home') { e.preventDefault(); anJump(0); }
+    else if (e.key === 'ArrowDown' || e.key === 'End') { e.preventDefault(); anJump(anMainMoves.length); }
+    else if (e.key === ' ') { e.preventDefault(); toggleAnalysisAutoPlay(); }
+  } else if (tab === 'play') {
+    if (e.key === 'ArrowRight') { e.preventDefault(); navMove(viewMoveIdx + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); navMove(viewMoveIdx - 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); navMove(0); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); navMove(game.moves.length); }
+  }
+});
+
+function updateRatingConverter(val) {
+  const gor = Math.max(100, Math.min(3000, Number(val) || 100));
+  document.getElementById('calc-gor-range').value = Math.min(2950, gor);
+  document.getElementById('conv-rank').textContent = gorToRank(gor);
+  document.getElementById('conv-gor').textContent = gor;
+  document.getElementById('conv-elo').textContent = gorToChessElo(gor);
+}
+function buildEquivalenceTable() {
+  const anchors = [
+    { rank:'25k', gor:100, desc:'Beginner (~142 Elo)' }, { rank:'18k', gor:300, desc:'Novice (~326 Elo)' },
+    { rank:'12k', gor:920, desc:'Casual (~896 Elo)' }, { rank:'10k', gor:1100, desc:'Club (~1062 Elo)' },
+    { rank:'5k', gor:1600, desc:'Intermediate (~1522 Elo)' }, { rank:'1d', gor:2100, desc:'Expert (~1982 Elo)' },
+    { rank:'5d', gor:2500, desc:'Master (~2350 Elo)' }, { rank:'9p', gor:2900, desc:'World Pro (~2718+ Elo)' }
+  ];
+  document.getElementById('equiv-table-body').innerHTML = anchors.map(a => `
+    <tr><td><strong style="color:var(--green)">${a.rank}</strong></td><td>${a.gor}</td><td><strong style="color:var(--teal)">~${gorToChessElo(a.gor)}</strong></td><td style="color:var(--muted)">${a.desc}</td></tr>
+  `).join('');
+}
+
+/* ================= INIT ================= */
+document.getElementById('dock-cat-art').innerHTML = senseiCatSVG('happy');
+document.getElementById('pz-av-box').innerHTML = senseiCatSVG('neutral');
+document.getElementById('ln-av-box').innerHTML = senseiCatSVG('happy');
+document.getElementById('tap-confirm-lbl').textContent = tapConfirmEnabled ? 'ON' : 'OFF';
+document.getElementById('tap-confirm-lbl').style.color = tapConfirmEnabled ? 'var(--green)' : 'var(--muted)';
+saveProfile(false);
+loadPuzzle(0);
+loadLesson(0);
+loadSampleProGame();
+checkApiHealth().then(() => {
+  const params = new URLSearchParams(location.search);
+  const joinCode = params.get('join'), watchCode = params.get('watch');
+  if (joinCode && apiAvailable) joinRoomById(joinCode);
+  else if (watchCode && apiAvailable) spectateRoomById(watchCode);
+});
+window.addEventListener('resize', () => { renderPlayBoard(); renderPuzzleBoard(); renderLearnBoard(); renderAnalysisBoard(); renderVisionBoard(); });
+</script>
+</body>
+</html>
